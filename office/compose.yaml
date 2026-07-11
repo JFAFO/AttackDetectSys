@@ -1,0 +1,166 @@
+# ============================================================
+# Office 办公区
+# 组件: OA (Flask) + MySQL + Filebeat + Wazuh Agent
+# 网络: office (10.30.0.0/24)
+# ============================================================
+
+services:
+
+  # ============================================================
+  # MySQL 业务数据库
+  # ============================================================
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    hostname: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: oa
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - mysql_log:/var/log/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+    networks:
+      office:
+        ipv4_address: 10.30.0.20
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    restart: unless-stopped
+
+  # ============================================================
+  # MySQL-Filebeat - 数据库日志采集
+  # ============================================================
+  mysql-filebeat:
+    image: docker.elastic.co/beats/filebeat:8.6.0
+    container_name: mysql-filebeat
+    hostname: mysql-filebeat
+    networks:
+      office:
+        ipv4_address: 10.30.0.21
+    volumes:
+      - mysql_log:/var/log/mysql:ro
+      - ./mysql/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+    depends_on:
+      mysql:
+        condition: service_started
+    restart: unless-stopped
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+
+  # ============================================================
+  # MySQL-Wazuh Agent - 数据库主机行为监控
+  # ============================================================
+  mysql-wazuh:
+    image: wazuh/wazuh-agent:4.7.5
+    container_name: mysql-wazuh
+    hostname: mysql
+    networks:
+      office:
+        ipv4_address: 10.30.0.22
+    volumes:
+      - mysql_log:/var/log/mysql:ro
+      - ./mysql/wazuh/ossec.conf:/var/ossec/etc/ossec.conf:ro
+    environment:
+      - WAZUH_MANAGER=10.40.0.13
+      - WAZUH_AGENT_NAME=mysql
+      - WAZUH_AGENT_GROUP=office
+      - TZ=Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_started
+    restart: unless-stopped
+
+  # ============================================================
+  # OA - 内网办公系统 (Flask)
+  # ============================================================
+  oa:
+    build:
+      context: ./oa
+    container_name: oa
+    hostname: oa
+    environment:
+      OA_DB_HOST: 10.30.0.20
+      OA_DB_PORT: 3306
+      OA_DB_NAME: oa
+      OA_DB_USER: oa_user
+      OA_DB_PASSWORD: oa_password
+      TZ: Asia/Shanghai
+    expose:
+      - "5000"
+    volumes:
+      - oa_logs:/var/log/oa
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      office:
+        ipv4_address: 10.30.0.10
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ============================================================
+  # OA-Filebeat - OA 日志采集
+  # ============================================================
+  oa-filebeat:
+    image: docker.elastic.co/beats/filebeat:8.6.0
+    container_name: oa-filebeat
+    hostname: oa-filebeat
+    networks:
+      office:
+        ipv4_address: 10.30.0.11
+    volumes:
+      - oa_logs:/var/log/oa:ro
+      - ./oa/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+    depends_on:
+      oa:
+        condition: service_started
+    restart: unless-stopped
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+
+  # ============================================================
+  # OA-Wazuh Agent - OA 主机行为监控
+  # ============================================================
+  oa-wazuh:
+    image: wazuh/wazuh-agent:4.7.5
+    container_name: oa-wazuh
+    hostname: oa
+    networks:
+      office:
+        ipv4_address: 10.30.0.12
+    volumes:
+      - oa_logs:/var/log/oa:ro
+      - ./oa/wazuh/ossec.conf:/var/ossec/etc/ossec.conf:ro
+    environment:
+      - WAZUH_MANAGER=10.40.0.13
+      - WAZUH_AGENT_NAME=oa
+      - WAZUH_AGENT_GROUP=office
+      - TZ=Asia/Shanghai
+    depends_on:
+      oa:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+    name: office-mysql-data
+  mysql_log:
+    name: office-mysql-log
+  oa_logs:
+    name: office-oa-logs
+
+networks:
+  office:
+    name: office
+    external: true

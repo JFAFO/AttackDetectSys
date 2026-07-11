@@ -1,0 +1,97 @@
+# ============================================================
+# DMZ Web 服务
+# 组件: Apache + PHP + DVWA + Filebeat + Wazuh Agent
+# 网络: dmz (10.20.0.0/24)
+# ============================================================
+
+services:
+
+  # ============================================================
+  # Web 服务器 (DVWA + 自建漏洞站点)
+  # ============================================================
+  web:
+    build:
+      context: ./web
+    container_name: web
+    hostname: web
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.10
+    ports:
+      - "8080:80"
+    volumes:
+      - web_apache_log:/var/log/apache2
+    environment:
+      - DVWA_DB_HOST=10.30.0.20
+      - DVWA_DB_NAME=dvwa
+      - DVWA_DB_USER=dvwa
+      - DVWA_DB_PASSWORD=dvwa_password
+      - DVWA_DB_PORT=3306
+      - DEFAULT_SECURITY_LEVEL=low
+      - TZ=Asia/Shanghai
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - SETGID
+      - SETUID
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/dvwa/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ============================================================
+  # Web-Filebeat - Apache 日志采集旁路
+  # ============================================================
+  web-filebeat:
+    image: docker.elastic.co/beats/filebeat:8.6.0
+    container_name: web-filebeat
+    hostname: web-filebeat
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.11
+    volumes:
+      - web_apache_log:/var/log/apache2:ro
+      - ./web/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+    depends_on:
+      web:
+        condition: service_started
+    restart: unless-stopped
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+
+  # ============================================================
+  # Web-Wazuh Agent - 主机行为监控
+  # ============================================================
+  web-wazuh:
+    image: wazuh/wazuh-agent:4.7.5
+    container_name: web-wazuh
+    hostname: web
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.12
+    volumes:
+      - web_apache_log:/var/log/apache2:ro
+      - ./web/wazuh/ossec.conf:/var/ossec/etc/ossec.conf:ro
+    environment:
+      - WAZUH_MANAGER=10.40.0.13
+      - WAZUH_AGENT_NAME=web
+      - WAZUH_AGENT_GROUP=dmz
+      - TZ=Asia/Shanghai
+    depends_on:
+      web:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  web_apache_log:
+    name: dmz-web-apache-log
+
+networks:
+  dmz:
+    name: dmz
+    external: true

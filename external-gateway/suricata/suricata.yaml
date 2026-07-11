@@ -1,0 +1,190 @@
+%YAML 1.1
+---
+# Suricata Configuration for External Gateway
+
+vars:
+  address-groups:
+    HOME_NET: "[10.20.0.0/24,10.30.0.0/24,10.40.0.0/24]"
+    EXTERNAL_NET: "!$HOME_NET"
+    HTTP_SERVERS: "[10.20.0.10]"
+    SQL_SERVERS: "[10.30.0.20]"
+    DNS_SERVERS: "[8.8.8.8]"
+
+  port-groups:
+    HTTP_PORTS: "80,443,8080,8443"
+    SHELLCODE_PORTS: "!80"
+
+# 设置默认超时
+default-packet-size: 1500
+
+# 运行模式
+run-as:
+  user: root
+  group: root
+
+# 网卡配置 - 使用pcap模式（兼容性好）
+pcap:
+  - interface: eth0
+    checksum-checks: auto
+  - interface: eth1
+    bpf-filter: "not port 22"
+    checksum-checks: auto
+
+# 输出配置
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      types:
+        - alert:
+            payload: yes
+            payload-printable: yes
+            packet: yes
+            http: yes
+            tls: yes
+            ssh: yes
+        - http:
+            extended: yes
+            custom:
+              - x-forwarded-for
+        - dns:
+            query: yes
+            answer: yes
+        - tls:
+            extended: yes
+        - files:
+            force-magic: yes
+        - flow
+        - netflow
+        - smtp
+        - ssh
+        - snmp
+        - stats:
+            totals: yes
+            threads: yes
+        - drop
+        - ftp
+        - sip
+        - rdp
+        - krb5
+
+  - unified2-alert:
+      enabled: no
+      
+classification-file: /etc/suricata/classification.config
+reference-config-file: /dev/null
+
+# 规则文件
+rule-files:
+  - /etc/suricata/rules/local.rules
+  - /etc/suricata/rules/attack.rules
+
+# 默认规则路径
+default-rule-path: /etc/suricata/rules
+
+# 检测引擎配置
+detect:
+  profile: high
+  custom-values:
+    toserver-src-groups: 4
+    toclient-dst-groups: 4
+  sgh-mpm-context: auto
+  inspection-recursion-limit: 3000
+
+# 应用层协议解析
+app-layer:
+  protocols:
+    tls:
+      enabled: yes
+      detection-ports:
+        dp: 443,465,993,995,8443
+      no-reassemble: yes
+    dns:
+      enabled: yes
+      detection-enabled: yes
+      detection-ports:
+        dp: 53
+      tcp:
+        enabled: yes
+    http:
+      enabled: yes
+      libhtp:
+        default-config:
+          personality: IDS
+          request-body-limit: 100000
+          response-body-limit: 100000
+          request-body-minimal-inspect-size: 1000
+          response-body-minimal-inspect-size: 1000
+          response-body-decompress-layer-limit: 2
+          http-body-inline: auto
+        server-config:
+          - apache:
+              address: "[10.20.0.10]"
+              personality: APACHE_2_2
+              request-body-limit: 0
+              response-body-limit: 0
+    ftp:
+      enabled: yes
+    ssh:
+      enabled: yes
+    smtp:
+      enabled: yes
+    mysql:
+      enabled: yes
+      detection-enabled: yes
+    pgsql:
+      enabled: yes
+    rdp:
+      enabled: yes
+    krb5:
+      enabled: yes
+
+# 流引擎配置
+flow:
+  managers: 4
+  memcap: 128mb
+  hash-size: 65536
+  prealloc: 10000
+  emergency-recovery: 30
+
+# TCP流配置
+stream:
+  memcap: 64mb
+  checksum-validation: yes
+  inline: no
+  reassembly:
+    memcap: 256mb
+    depth: 1mb
+    toserver-chunk-size: 2560
+    toclient-chunk-size: 2560
+
+# LibHTP配置
+libhtp:
+  default-config:
+    personality: IDS
+
+# 主机操作系统配置
+host-os-policy:
+  windows:
+    - 10.20.0.10
+    - 10.20.0.20
+  bsd: []
+  linux:
+    - 10.30.0.10
+    - 10.30.0.20
+    - 10.40.0.10
+
+# 阈值配置文件
+threshold-file: /etc/suricata/threshold.config
+
+# 日志配置
+logging:
+  default-log-level: info
+  outputs:
+    - console:
+        enabled: yes        
+    - file:
+        enabled: yes
+        filename: /var/log/suricata/suricata.log
+        level: info

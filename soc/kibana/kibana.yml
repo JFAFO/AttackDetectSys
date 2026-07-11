@@ -1,0 +1,13 @@
+# Kibana 8.x 配置
+server.name: kibana
+server.host: "0.0.0.0"
+server.port: 5601
+
+elasticsearch.hosts: ["http://10.40.0.10:9200"]
+
+# 实验环境关闭安全
+xpack.security.enabled: false
+xpack.encryptedSavedObjects.encryptionKey: "lab-environment-32-char-key-here"
+
+# 日志
+logging.root.level: info

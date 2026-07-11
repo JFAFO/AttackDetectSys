@@ -1,0 +1,201 @@
+﻿# Honeypot System - Docker Compose
+# Module: dmz/honeypot
+# Components: Cowrie (SSH), OpenCanary (multi-protocol),
+#             Filebeat (log shipping), Wazuh Agent (host monitoring)
+#
+# Networks:
+#   dmz (10.20.0.0/24)
+#
+# Can run standalone or be included by top-level docker-compose.yml
+
+services:
+
+  # ============================================================
+  # Cowrie - High-interaction SSH/Telnet honeypot
+  # Official image: https://hub.docker.com/r/cowrie/cowrie
+  # Logs: /var/log/cowrie/cowrie.json (for Filebeat consumption)
+  # ============================================================
+  cowrie:
+    build:
+      context: .
+      dockerfile: cowrie/Dockerfile
+    container_name: honeypot-cowrie
+    hostname: honeypot-cowrie
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.20
+    ports:
+      # SSH - mapped to 2222 on host to avoid conflict with host SSH
+      - "2222:2222"
+      # Telnet
+      - "2223:2223"
+    volumes:
+      # Persistent log volume (shared with Filebeat)
+      - cowrie_log:/var/log/cowrie
+      # Persistent data volume (SQLite DB, downloads)
+      - cowrie_data:/var/lib/cowrie
+      # Custom configuration
+      - ./cowrie/cowrie.cfg:/cowrie/cowrie.cfg:ro
+      # Simulated credentials
+      - ./cowrie/userdb.txt:/cowrie/userdb.txt:ro
+    environment:
+      - COWRIE_CONFIG=/cowrie/cowrie.cfg
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+      - NET_BIND_SERVICE
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; s=socket.socket(); s.settimeout(2); s.connect(('127.0.0.1', 2222)); s.close()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ============================================================
+  # OpenCanary - Multi-protocol honeypot
+  # Official image: https://hub.docker.com/r/thinkst/opencanary
+  # Pretends to run HTTP/HTTPS/MySQL/FTP/SMB services
+  # Logs: /var/log/opencanary/opencanary.log (JSON, for Filebeat)
+  # ============================================================
+  opencanary:
+    build:
+      context: .
+      dockerfile: opencanary/Dockerfile
+    container_name: honeypot-opencanary
+    hostname: honeypot-opencanary
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.21
+    ports:
+      # HTTP
+      - "80:80"
+      # HTTPS
+      - "443:443"
+      # MySQL
+      - "3307:3306"
+      # FTP
+      - "21:21"
+      # SMB
+      - "4450:445"
+    volumes:
+      # Persistent log volume (shared with Filebeat)
+      - opencanary_log:/var/log/opencanary
+      # Custom configuration
+      - ./opencanary/opencanary.conf:/etc/opencanaryd/opencanary.conf:ro
+    cap_add:
+      - NET_BIND_SERVICE
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ============================================================
+  # Filebeat - Log shipping sidecar
+  # Official image: docker.elastic.co/beats/filebeat:8.6.0
+  # Ships Cowrie JSON + OpenCanary JSON to SOC Logstash :5044
+  # ============================================================
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.6.0
+    container_name: honeypot-filebeat
+    hostname: honeypot-filebeat
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.22
+    volumes:
+      # Mount Cowrie logs (read-only)
+      - cowrie_log:/var/log/cowrie:ro
+      # Mount OpenCanary logs (read-only)
+      - opencanary_log:/var/log/opencanary:ro
+      # Filebeat configuration
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+    depends_on:
+      cowrie:
+        condition: service_started
+      opencanary:
+        condition: service_started
+    restart: unless-stopped
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+
+  # ============================================================
+  # Wazuh Agent - 主机入侵检测代理
+  # 连接 SOC Wazuh Manager 10.40.0.13:1514
+  # 监控: 蜜罐进程存活性、文件完整性、日志采集
+  # ============================================================
+  honeypot-wazuh:
+    image: wazuh/wazuh-agent:4.7.5
+    container_name: honeypot-wazuh
+    hostname: honeypot
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.23
+    volumes:
+      - cowrie_log:/var/log/cowrie:ro
+      - opencanary_log:/var/log/opencanary:ro
+    environment:
+      - WAZUH_MANAGER=10.40.0.13
+      - WAZUH_AGENT_NAME=honeypot
+      - WAZUH_AGENT_GROUP=dmz
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
+    depends_on:
+      cowrie:
+        condition: service_started
+      opencanary:
+        condition: service_started
+
+# ============================================================
+# Named volumes for log and data persistence
+# These are shared between the honeypot services and sidecars
+# ============================================================
+  # ============================================================
+  # Cron Recovery - Auto-reset honeypot every 6 hours
+  # Uses host Docker socket to restart containers
+  # ============================================================
+  cron-recovery:
+    image: alpine:latest
+    container_name: honeypot-cron
+    hostname: honeypot-cron
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.24
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./scripts:/scripts:ro
+    environment:
+      - TZ=Asia/Shanghai
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache docker-cli
+        echo '0 */6 * * * docker restart honeypot-cowrie && docker restart honeypot-opencanary 2>/dev/null' > /etc/crontabs/root
+        echo "Cron service started - auto-recovery every 6 hours"
+        crond -f -d 8
+    restart: unless-stopped
+
+volumes:
+  cowrie_log:
+    name: honeypot-cowrie-log
+  cowrie_data:
+    name: honeypot-cowrie-data
+  opencanary_log:
+    name: honeypot-opencanary-log
+
+# ============================================================
+# DMZ Network
+# Can be external (managed by top-level compose) or created here
+# ============================================================
+networks:
+  dmz:
+    name: dmz
+    external: true
+

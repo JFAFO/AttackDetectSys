@@ -1,0 +1,37 @@
+filebeat.inputs:
+  - type: filestream
+    id: oa-access-json
+    enabled: true
+    paths:
+      - /var/log/oa/access.log*
+    parsers:
+      - ndjson:
+          target: ""
+          add_error_key: true
+    fields:
+      event.module: oa
+      log_type: access
+    fields_under_root: true
+
+  - type: filestream
+    id: oa-app-json
+    enabled: true
+    paths:
+      - /var/log/oa/app.log*
+    parsers:
+      - ndjson:
+          target: ""
+          add_error_key: true
+    fields:
+      event.module: oa
+      log_type: app
+    fields_under_root: true
+
+output.logstash:
+  hosts: ["10.40.0.10:5044"]
+
+fields:
+  host_role: oa
+  security_zone: office
+  service: flask-oa
+fields_under_root: true

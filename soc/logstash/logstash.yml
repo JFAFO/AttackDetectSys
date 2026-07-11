@@ -1,0 +1,14 @@
+# Logstash 8.x 配置
+http.host: "0.0.0.0"
+http.port: 9600
+
+# 实验环境关闭监控
+xpack.monitoring.enabled: false
+
+# Pipeline 自动重载
+config.reload.automatic: true
+config.reload.interval: 30s
+
+# 队列配置
+queue.type: persisted
+queue.max_bytes: 512mb

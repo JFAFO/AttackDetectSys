@@ -1,0 +1,38 @@
+filebeat.inputs:
+
+- type: log
+  enabled: true
+  paths:
+    - /var/log/cowrie/cowrie.json
+  json.keys_under_root: true
+  json.add_error_key: true
+  json.message_key: eventid
+  tags: ["cowrie", "dmz-honeypot"]
+  fields:
+    event.module: cowrie
+    host.role: honeypot
+
+- type: log
+  enabled: true
+  paths:
+    - /var/log/opencanary/opencanary.log
+  json.keys_under_root: true
+  json.add_error_key: true
+  json.message_key: logtype
+  tags: ["opencanary", "dmz-honeypot"]
+  fields:
+    event.module: opencanary
+    host.role: honeypot
+
+output.logstash:
+  hosts: ["10.40.0.10:5044"]
+  ssl.enabled: false
+  timeout: 30
+
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat.log
+  keepfiles: 7
+  permissions: 0644

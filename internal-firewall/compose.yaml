@@ -1,0 +1,45 @@
+services:
+  int-fw:
+    build: .
+    container_name: int-fw
+    privileged: true  # 需要iptables和网卡操作权限
+    networks:
+      dmz:
+        ipv4_address: 10.20.0.2
+      office:
+        ipv4_address: 10.30.0.1
+      soc:
+        ipv4_address: 10.40.0.1
+    volumes:
+      - ./suricata:/etc/suricata
+      - ./iptables:/etc/iptables
+      - ./filebeat:/etc/filebeat
+      - suricata-logs:/var/log/suricata
+      - filebeat-logs:/var/log/filebeat
+    environment:
+      - SURICATA_IFACE_DMZ=eth0
+      - SURICATA_IFACE_OFFICE=eth1
+      - SURICATA_IFACE_SOC=eth2
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_ADMIN
+    restart: unless-stopped
+    command: ["/entrypoint.sh"]
+
+volumes:
+  suricata-logs:
+    name: intfw-suricata-logs
+  filebeat-logs:
+    name: intfw-filebeat-logs
+
+networks:
+  dmz:
+    name: dmz
+    external: true
+  office:
+    name: office
+    external: true
+  soc:
+    name: soc
+    external: true

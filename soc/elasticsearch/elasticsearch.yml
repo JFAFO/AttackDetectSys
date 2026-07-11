@@ -1,0 +1,17 @@
+# Elasticsearch 8.x - 单节点配置
+cluster.name: security-lab
+node.name: es-node-1
+
+path.data: /usr/share/elasticsearch/data
+path.logs: /usr/share/elasticsearch/logs
+
+network.host: 0.0.0.0
+http.port: 9200
+
+discovery.type: single-node
+
+# 实验环境关闭安全特性
+xpack.security.enabled: false
+xpack.security.enrollment.enabled: false
+xpack.security.http.ssl.enabled: false
+xpack.security.transport.ssl.enabled: false

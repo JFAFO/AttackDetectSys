@@ -1,0 +1,44 @@
+services:
+  ext-gw:
+    build: .
+    container_name: ext-gw
+    privileged: true  # 需要iptables和网卡操作权限
+    networks:
+      internet:
+        ipv4_address: 10.10.0.1
+      dmz:
+        ipv4_address: 10.20.0.1
+    volumes:
+      - ./suricata:/etc/suricata
+      - ./zeek:/opt/zeek/share/zeek/site
+      - ./iptables:/etc/iptables
+      - ./filebeat:/etc/filebeat
+      - suricata-logs:/var/log/suricata
+      - zeek-logs:/opt/zeek/logs
+      - filebeat-logs:/var/log/filebeat
+    environment:
+      - SURICATA_IFACE_EXT=eth0
+      - SURICATA_IFACE_INT=eth1
+      - ZEEK_IFACE=eth0
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_ADMIN
+    restart: unless-stopped
+    command: ["/entrypoint.sh"]
+
+volumes:
+  suricata-logs:
+    name: extgw-suricata-logs
+  zeek-logs:
+    name: extgw-zeek-logs
+  filebeat-logs:
+    name: extgw-filebeat-logs
+
+networks:
+  internet:
+    name: internet
+    external: true
+  dmz:
+    name: dmz
+    external: true

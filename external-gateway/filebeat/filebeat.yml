@@ -1,0 +1,101 @@
+# ============================================
+# Filebeat Configuration for External Gateway
+# ============================================
+
+filebeat.inputs:
+  # Suricata EVE日志采集
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/suricata/eve.json
+    json.keys_under_root: true
+    json.add_error_key: true
+    json.message_key: event_type
+    tags: ["suricata", "external-gateway"]
+    fields:
+      log_type: suricata
+      node: ext-gw
+      role: ids
+    fields_under_root: true
+
+  # Zeek日志采集
+  - type: log
+    enabled: true
+    paths:
+      - /usr/local/zeek/logs/current/*.log
+      - /usr/local/zeek/logs/*.log
+    json.keys_under_root: true
+    json.add_error_key: true
+    tags: ["zeek", "external-gateway"]
+    fields:
+      log_type: zeek
+      node: ext-gw
+      role: traffic-analysis
+    fields_under_root: true
+    exclude_files: ['.*\.log\..*']
+
+  # Filebeat自身日志（用于排障）
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/filebeat/filebeat
+    tags: ["filebeat", "ext-gw"]
+    fields:
+      log_type: filebeat
+      node: ext-gw
+    fields_under_root: true
+
+# ============================================
+# 处理器配置
+# ============================================
+processors:
+  - add_host_metadata:
+      netinfo.enabled: true
+  - add_cloud_metadata: ~
+  - add_docker_metadata: ~
+
+# ============================================
+# 输出到 Logstash (SOC)
+# ============================================
+output.logstash:
+  enabled: true
+  hosts: ["10.40.0.10:5044"]
+  timeout: 30
+  ssl.enabled: false
+
+  # 负载均衡
+  loadbalance: true
+
+  # 批量发送优化
+  bulk_max_size: 2048
+  worker: 2
+
+  # 压缩
+  compression_level: 3
+
+# ============================================
+# 输出到控制台（调试用，生产环境可关闭）
+# ============================================
+# output.console:
+#   enabled: true
+#   pretty: true
+
+# ============================================
+# 日志设置
+# ============================================
+logging:
+  level: info
+  to_files: true
+  files:
+    path: /var/log/filebeat
+    name: filebeat
+    rotateeverybytes: 10485760
+    keepfiles: 7
+
+# ============================================
+# 队列设置
+# ============================================
+queue.mem:
+  events: 4096
+  flush.min_events: 512
+  flush.timeout: 5s

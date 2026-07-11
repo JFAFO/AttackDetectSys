@@ -1,0 +1,50 @@
+# ============================================================
+# 信息安全综合实验 — 顶层 Docker Compose 编排
+# ============================================================
+# 定义所有 Docker 网络，各模块 compose 通过 external: true 引用
+# 启动: docker.exe compose up -d
+# ============================================================
+
+include:
+  - external-gateway/compose.yaml
+  - internal-firewall/compose.yaml
+  - dmz/compose.yaml
+  - dmz/honeypot/compose.yaml
+  - office/compose.yaml
+  - soc/compose.yaml
+
+# ============================================================
+# 全局网络定义
+# ============================================================
+networks:
+  internet:
+    name: internet
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${INTERNET_SUBNET:-10.10.0.0/24}
+          gateway: 10.10.0.1
+
+  dmz:
+    name: dmz
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${DMZ_SUBNET:-10.20.0.0/24}
+          gateway: 10.20.0.1
+
+  office:
+    name: office
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${OFFICE_SUBNET:-10.30.0.0/24}
+          gateway: 10.30.0.1
+
+  soc:
+    name: soc
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${SOC_SUBNET:-10.40.0.0/24}
+          gateway: 10.40.0.1

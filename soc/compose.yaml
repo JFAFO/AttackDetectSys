@@ -1,0 +1,136 @@
+# ============================================================
+# SOC - 安全运营中心
+# 组件: Elasticsearch + Logstash + Kibana + Wazuh Manager
+# 日志流入: Filebeat :5044 → Logstash → Elasticsearch
+# 主机监控: Wazuh Agent :1514 → Wazuh Manager
+# ============================================================
+
+services:
+
+  # ============================================================
+  # Elasticsearch - 日志存储与检索
+  # ============================================================
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.6.0
+    container_name: soc-elasticsearch
+    hostname: elasticsearch
+    networks:
+      soc:
+        ipv4_address: 10.40.0.10
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - TZ=Asia/Shanghai
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+      - ./elasticsearch/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200/_cluster/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # ============================================================
+  # Logstash - 日志解析管道
+  # 接收 Filebeat :5044，解析后写入 Elasticsearch
+  # ============================================================
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.6.0
+    container_name: soc-logstash
+    hostname: logstash
+    networks:
+      soc:
+        ipv4_address: 10.40.0.11
+    ports:
+      - "5044:5044"
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./logstash/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+    environment:
+      - LS_JAVA_OPTS=-Xms256m -Xmx512m
+      - TZ=Asia/Shanghai
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9600"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ============================================================
+  # Kibana - Dashboard 可视化
+  # 端口映射到宿主机 localhost:5601
+  # ============================================================
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.6.0
+    container_name: soc-kibana
+    hostname: kibana
+    networks:
+      soc:
+        ipv4_address: 10.40.0.12
+    ports:
+      - "${KIBANA_PORT:-5601}:5601"
+    volumes:
+      - ./kibana/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
+    environment:
+      - TZ=Asia/Shanghai
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5601/api/status"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+
+  # ============================================================
+  # Wazuh Manager - 主机入侵检测管理端
+  # 接收各主机的 Wazuh Agent :1514
+  # API :55000 (管理用)
+  # ============================================================
+  wazuh-manager:
+    image: wazuh/wazuh-manager:4.7.5
+    container_name: soc-wazuh-manager
+    hostname: wazuh-manager
+    networks:
+      soc:
+        ipv4_address: 10.40.0.13
+    ports:
+      - "1514:1514/udp"
+      - "1515:1515"
+    volumes:
+      - wazuh_manager_data:/var/ossec/data
+      - ./wazuh/ossec.conf:/var/ossec/etc/ossec.conf:ro
+    environment:
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/var/ossec/bin/wazuh-control", "status"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+
+  # ============================================================
+  # Wazuh Indexer - Wazuh 专用 OpenSearch (可选)
+  # 此处复用 Elasticsearch，故不单独部署
+  # ============================================================
+
+volumes:
+  es_data:
+    name: soc-es-data
+  wazuh_manager_data:
+    name: soc-wazuh-manager-data
+
+networks:
+  soc:
+    name: soc
+    external: true

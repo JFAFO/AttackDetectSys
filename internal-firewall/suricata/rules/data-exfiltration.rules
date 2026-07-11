@@ -1,0 +1,70 @@
+# ============================================
+# Data Exfiltration Detection Rules
+# 检测数据外传行为
+# ============================================
+
+# ============================================
+# 1. 异常数据库操作
+# ============================================
+
+# 大量数据导出（SELECT *）
+alert mysql 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Data Exfil - Large SELECT operation"; flow:to_server,established; content:"SELECT"; nocase; content:"*"; distance:0; sid:3020001; rev:1; priority:1; classtype:successful-admin;)
+
+# 使用mysqldump
+alert tcp 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Data Exfil - mysqldump detected"; flow:to_server,established; content:"mysqldump"; nocase; sid:3020002; rev:1; priority:1; classtype:successful-admin;)
+
+# 批量数据导出到CSV
+alert mysql 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Data Exfil - INTO OUTFILE detected"; flow:to_server,established; content:"INTO OUTFILE"; nocase; sid:3020003; rev:1; priority:1; classtype:successful-admin;)
+
+# ============================================
+# 2. 异常外联行为
+# ============================================
+
+# DMZ主机连接外部（数据外传）
+alert tcp 10.20.0.0/24 any -> !10.20.0.0/24 any (msg:"Data Exfil - DMZ host connecting outside DMZ"; flow:to_server,established; sid:3020004; rev:1; priority:2; classtype:policy-violation;)
+
+# Web服务器建立大量出站连接
+alert tcp 10.20.0.10 any -> any any (msg:"Data Exfil - Web server high outbound connections"; flow:from_server,established; threshold: type both, track by_src, count 50, seconds 10; sid:3020005; rev:1; priority:2; classtype:policy-violation;)
+
+# 使用可疑端口外传（6667 IRC, 4444等）
+alert tcp 10.20.0.0/24 any -> any 6667 (msg:"Data Exfil - Suspicious port 6667 IRC"; flow:to_server,established; sid:3020006; rev:1; priority:2; classtype:policy-violation;)
+
+alert tcp 10.20.0.0/24 any -> any 4444 (msg:"Data Exfil - Suspicious port 4444"; flow:to_server,established; sid:3020007; rev:1; priority:2; classtype:policy-violation;)
+
+# ============================================
+# 3. HTTP/HTTPS 异常行为
+# ============================================
+
+
+# 持续HTTP长连接（可能的数据流）
+alert http 10.20.0.0/24 any -> any any (msg:"Data Exfil - Long lived HTTP connection"; flow:to_server,established; sid:3020009; rev:1; priority:3; classtype:policy-violation;)
+
+# 加密流量（HTTPS）外传 - 检测异常模式
+alert tls 10.20.0.0/24 any -> any any (msg:"Data Exfil - TLS to suspicious domain"; flow:to_server,established; tls.sni; content:"pastebin"; nocase; sid:3020010; rev:1; priority:2; classtype:policy-violation;)
+
+# ============================================
+# 4. DNS 隧道检测
+# ============================================
+
+# DNS长查询（DNS隧道）
+alert dns 10.20.0.0/24 any -> any 53 (msg:"Data Exfil - DNS tunnel long query"; flow:to_server,established; dns.query; pcre:"/[a-zA-Z0-9]{50,}\./"; sid:3020011; rev:1; priority:2; classtype:policy-violation;)
+
+# DNS TXT查询（可能的数据外传）
+alert dns 10.20.0.0/24 any -> any 53 (msg:"Data Exfil - DNS TXT query"; flow:to_server,established; dns.qtype:"TXT"; sid:3020012; rev:1; priority:2; classtype:policy-violation;)
+
+# ============================================
+# 5. 压缩/归档文件外传
+# ============================================
+
+# 检测zip/rar文件传输
+alert tcp 10.20.0.0/24 any -> any any (msg:"Data Exfil - Archive file transfer"; flow:to_server,established; content:"PK"; content:"zip"; sid:3020013; rev:1; priority:2; classtype:policy-violation;)
+
+# ============================================
+# 6. 敏感文件访问
+# ============================================
+
+# 访问/etc/passwd
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Data Exfil - Access to /etc/passwd"; flow:to_server,established; content:"/etc/passwd"; sid:3020014; rev:1; priority:1; classtype:successful-admin;)
+
+# 数据库配置文件访问
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Data Exfil - Database config file access"; flow:to_server,established; content:"my.cnf"; sid:3020015; rev:1; priority:1; classtype:successful-admin;)

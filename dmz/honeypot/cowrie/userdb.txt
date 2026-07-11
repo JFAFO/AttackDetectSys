@@ -1,0 +1,18 @@
+# userdb.txt - Simulated credentials for Cowrie honeypot
+# Format: username:password:uid:gid:gecos:home:shell
+# 'x' means the auth system is disabled / any password accepted
+# Pre-populated with common enterprise credential patterns
+
+root:password123:0:0:root:/root:/bin/bash
+admin:x:1000:1000:System Administrator:/home/admin:/bin/bash
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+backup:x:1001:1001:Backup Operator:/home/backup:/bin/bash
+deploy:x:1002:1002:Deploy User:/home/deploy:/bin/bash
+git:x:1003:1003:Git Repository Manager:/home/git:/bin/bash
+dba:x:1004:1004:Database Administrator:/home/dba:/bin/bash
+user:x:1005:1005:Standard User:/home/user:/bin/bash
+test:x:1006:1006:Test Account:/home/test:/bin/bash
+mysql:x:1007:1007:MySQL Server:/var/lib/mysql:/usr/sbin/nologin
+ubuntu:x:1008:1008:Ubuntu:/home/ubuntu:/bin/bash
+vagrant:x:1009:1009:Vagrant:/home/vagrant:/bin/bash
+ansible:x:1010:1010:Ansible Automation:/home/ansible:/bin/bash

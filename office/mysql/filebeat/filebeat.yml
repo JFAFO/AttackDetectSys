@@ -1,0 +1,30 @@
+filebeat.modules:
+  - module: mysql
+    error:
+      enabled: true
+      var.paths:
+        - /var/log/mysql/error.log*
+    slowlog:
+      enabled: true
+      var.paths:
+        - /var/log/mysql/slow.log*
+
+filebeat.inputs:
+  - type: filestream
+    id: mysql-general-log
+    enabled: true
+    paths:
+      - /var/log/mysql/general.log*
+    fields:
+      event.module: mysql
+      log_type: general
+    fields_under_root: true
+
+output.logstash:
+  hosts: ["10.40.0.10:5044"]
+
+fields:
+  host_role: mysql
+  security_zone: office
+  service: mysql-business-db
+fields_under_root: true

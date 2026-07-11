@@ -1,0 +1,69 @@
+# ============================================
+# Filebeat Configuration for Internal Firewall
+# ============================================
+
+filebeat.inputs:
+  # Suricata EVE日志采集（东西向流量告警）
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/suricata/eve.json
+    json.keys_under_root: true
+    json.add_error_key: true
+    json.message_key: event_type
+    tags: ["suricata", "internal-firewall", "east-west"]
+    fields:
+      log_type: suricata
+      node: int-fw
+      role: ids-eastwest
+      security_zone: internal
+    fields_under_root: true
+
+  # Filebeat自身日志
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/filebeat/filebeat
+    tags: ["filebeat", "int-fw"]
+    fields:
+      log_type: filebeat
+      node: int-fw
+    fields_under_root: true
+
+# 处理器配置
+processors:
+  - add_host_metadata:
+      netinfo.enabled: true
+  - add_docker_metadata: ~
+  - drop_fields:
+      fields: ["beat", "input", "source", "offset", "prospector"]
+
+# ============================================
+# 输出到 Logstash (SOC)
+# ============================================
+output.logstash:
+  enabled: true
+  hosts: ["10.40.0.10:5044"]
+  timeout: 30
+  loadbalance: true
+  bulk_max_size: 2048
+  worker: 2
+  compression_level: 3
+
+# ============================================
+# 日志设置
+# ============================================
+logging:
+  level: info
+  to_files: true
+  files:
+    path: /var/log/filebeat
+    name: filebeat
+    rotateeverybytes: 10485760
+    keepfiles: 7
+
+# 队列设置
+queue.mem:
+  events: 4096
+  flush.min_events: 512
+  flush.timeout: 5s
