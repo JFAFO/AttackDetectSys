@@ -70,7 +70,7 @@ services:
   web-wazuh:
     image: wazuh/wazuh-agent:4.7.5
     container_name: web-wazuh
-    hostname: web
+    hostname: web-wazuh
     networks:
       dmz:
         ipv4_address: 10.20.0.12

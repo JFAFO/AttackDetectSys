@@ -38,10 +38,7 @@ iptables-save > /etc/iptables/rules.v4
 # 配置 Suricata - 监听所有三个网卡
 echo "Configuring Suricata..."
 if [ -f /etc/suricata/suricata.yaml ]; then
-    # 配置为监听多个网卡
-    sed -i "s/af-packet:/# af-packet:/g" /etc/suricata/suricata.yaml
-    sed -i "s/# pcap:/pcap:/g" /etc/suricata/suricata.yaml
-    echo "Suricata configuration applied."
+    echo "Suricata configuration found (pcap multi-interface mode for eth0/eth1/eth2)."
 fi
 
 # 启动 Filebeat

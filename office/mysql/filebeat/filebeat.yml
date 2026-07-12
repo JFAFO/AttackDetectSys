@@ -17,14 +17,14 @@ filebeat.inputs:
       - /var/log/mysql/general.log*
     fields:
       event.module: mysql
-      log_type: general
+      log_type: mysql
     fields_under_root: true
 
 output.logstash:
-  hosts: ["10.40.0.10:5044"]
+  hosts: ["10.40.0.11:5044"]
 
 fields:
   host_role: mysql
   security_zone: office
-  service: mysql-business-db
+  service: mysql
 fields_under_root: true

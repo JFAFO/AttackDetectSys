@@ -35,15 +35,7 @@ iptables-save > /etc/iptables/rules.v4
 # 配置 Suricata
 echo "Configuring Suricata..."
 if [ -f /etc/suricata/suricata.yaml ]; then
-    # ... 原有的 sed 命令 ...
-    sed -i "s/af-packet:/# af-packet:/g" /etc/suricata/suricata.yaml
-    sed -i "s/# pcap:/pcap:/g" /etc/suricata/suricata.yaml
-    sed -i "s/# - interface: eth0/- interface: eth0/g" /etc/suricata/suricata.yaml
-    sed -i "s/#   bpf-filter:/  bpf-filter:/g" /etc/suricata/suricata.yaml
-
-
-
-    echo "Suricata configuration applied."
+    echo "Suricata configuration found (pcap multi-interface mode)."
 else
     echo "WARNING: Suricata config not found!"
 fi

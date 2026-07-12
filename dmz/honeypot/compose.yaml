@@ -140,6 +140,7 @@ services:
     volumes:
       - cowrie_log:/var/log/cowrie:ro
       - opencanary_log:/var/log/opencanary:ro
+      - ./wazuh/ossec.conf:/var/ossec/etc/ossec.conf:ro
     environment:
       - WAZUH_MANAGER=10.40.0.13
       - WAZUH_AGENT_NAME=honeypot
@@ -177,8 +178,9 @@ services:
       - -c
       - |
         apk add --no-cache docker-cli
-        echo '0 */6 * * * docker restart honeypot-cowrie && docker restart honeypot-opencanary 2>/dev/null' > /etc/crontabs/root
-        echo "Cron service started - auto-recovery every 6 hours"
+        chmod +x /scripts/auto-recovery.sh
+        echo '0 */6 * * * /scripts/auto-recovery.sh >> /var/log/honeypot-recovery.log 2>&1' > /etc/crontabs/root
+        echo "Cron service started - auto-recovery every 6 hours (using auto-recovery.sh)"
         crond -f -d 8
     restart: unless-stopped
 

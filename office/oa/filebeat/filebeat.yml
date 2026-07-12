@@ -10,7 +10,7 @@ filebeat.inputs:
           add_error_key: true
     fields:
       event.module: oa
-      log_type: access
+      log_type: oa
     fields_under_root: true
 
   - type: filestream
@@ -24,14 +24,14 @@ filebeat.inputs:
           add_error_key: true
     fields:
       event.module: oa
-      log_type: app
+      log_type: oa
     fields_under_root: true
 
 output.logstash:
-  hosts: ["10.40.0.10:5044"]
+  hosts: ["10.40.0.11:5044"]
 
 fields:
   host_role: oa
   security_zone: office
-  service: flask-oa
+  service: oa
 fields_under_root: true

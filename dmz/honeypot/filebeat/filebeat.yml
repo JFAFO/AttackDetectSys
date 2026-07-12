@@ -1,31 +1,41 @@
 filebeat.inputs:
 
-- type: log
+- type: filestream
+  id: cowrie-json
   enabled: true
   paths:
     - /var/log/cowrie/cowrie.json
-  json.keys_under_root: true
-  json.add_error_key: true
-  json.message_key: eventid
+  parsers:
+    - ndjson:
+        target: ""
+        add_error_key: true
+        message_key: eventid
   tags: ["cowrie", "dmz-honeypot"]
   fields:
-    event.module: cowrie
-    host.role: honeypot
+    service: cowrie
+    log_type: cowrie
+    host_role: honeypot
+  fields_under_root: true
 
-- type: log
+- type: filestream
+  id: opencanary-json
   enabled: true
   paths:
     - /var/log/opencanary/opencanary.log
-  json.keys_under_root: true
-  json.add_error_key: true
-  json.message_key: logtype
+  parsers:
+    - ndjson:
+        target: ""
+        add_error_key: true
+        message_key: logtype
   tags: ["opencanary", "dmz-honeypot"]
   fields:
-    event.module: opencanary
-    host.role: honeypot
+    service: opencanary
+    log_type: opencanary
+    host_role: honeypot
+  fields_under_root: true
 
 output.logstash:
-  hosts: ["10.40.0.10:5044"]
+  hosts: ["10.40.0.11:5044"]
   ssl.enabled: false
   timeout: 30
 

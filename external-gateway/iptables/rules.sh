@@ -36,10 +36,6 @@ iptables -A FORWARD -p icmp -j ACCEPT
 iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 80 -j DNAT --to-destination 10.20.0.10:80
 iptables -A FORWARD -i eth0 -o eth1 -p tcp --dport 80 -d 10.20.0.10 -j ACCEPT
 
-# Web HTTPS (443)
-iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 443 -j DNAT --to-destination 10.20.0.10:443
-iptables -A FORWARD -i eth0 -o eth1 -p tcp --dport 443 -d 10.20.0.10 -j ACCEPT
-
 # ============================================
 # 允许外网访问网关自身的SSH（管理用，仅限特定IP）
 # ============================================

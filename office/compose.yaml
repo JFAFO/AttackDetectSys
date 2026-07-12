@@ -59,7 +59,7 @@ services:
   mysql-wazuh:
     image: wazuh/wazuh-agent:4.7.5
     container_name: mysql-wazuh
-    hostname: mysql
+    hostname: mysql-wazuh
     networks:
       office:
         ipv4_address: 10.30.0.22
@@ -135,7 +135,7 @@ services:
   oa-wazuh:
     image: wazuh/wazuh-agent:4.7.5
     container_name: oa-wazuh
-    hostname: oa
+    hostname: oa-wazuh
     networks:
       office:
         ipv4_address: 10.30.0.12

@@ -27,7 +27,7 @@ RUN apt-get update && apt-get install -y \
 
 # 安装 Filebeat
 RUN curl -fsSL https://artifacts.elastic.co/GPG-KEY-elasticsearch | apt-key add - \
-    && echo "deb https://artifacts.elastic.co/packages/7.x/apt stable main" | tee /etc/apt/sources.list.d/elastic-7.x.list \
+    && echo "deb https://artifacts.elastic.co/packages/8.x/apt stable main" | tee /etc/apt/sources.list.d/elastic-8.x.list \
     && apt-get update \
     && apt-get install -y filebeat \
     && rm -rf /var/lib/apt/lists/*
@@ -42,10 +42,7 @@ RUN mkdir -p /var/log/suricata /var/log/filebeat
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-# 复制配置文件
-COPY suricata/ /etc/suricata/
-COPY iptables/ /etc/iptables/
-COPY filebeat/ /etc/filebeat/
+# suricata/iptables/filebeat 配置通过 compose volume 挂载，无需 COPY
 
 WORKDIR /root
 

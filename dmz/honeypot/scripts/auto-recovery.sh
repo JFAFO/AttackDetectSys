@@ -61,23 +61,20 @@ backup_sessions() {
 restart_services() {
     log "INFO" "Starting honeypot auto-recovery (cycle: ${RECOVERY_INTERVAL_HOURS}h)"
 
+    # 0. Clean attack artifacts before restart (true recovery)
+    log "INFO" "Cleaning Cowrie session data (downloads, tty logs, db)..."
+    docker exec honeypot-cowrie rm -rf /var/lib/cowrie/downloads/* /var/lib/cowrie/tty/* /var/lib/cowrie/cowrie.db 2>/dev/null || log "WARN" "Cowrie cleanup skipped (container may be stopped)"
+
+    log "INFO" "Cleaning OpenCanary log data..."
+    docker exec honeypot-opencanary sh -c 'cat /dev/null > /var/log/opencanary/opencanary.log 2>/dev/null' || log "WARN" "OpenCanary cleanup skipped"
+
     # 1. Restart Cowrie (SSH/Telnet honeypot)
     log "INFO" "Restarting Cowrie honeypot..."
-    if docker compose -f "$COMPOSE_FILE" restart cowrie 2>/dev/null; then
-        log "INFO" "Cowrie restart initiated successfully"
-    else
-        log "WARN" "Cowrie restart failed via compose, trying docker direct..."
-        docker restart honeypot-cowrie 2>/dev/null || log "ERROR" "Cowrie direct restart failed"
-    fi
+    docker restart honeypot-cowrie 2>/dev/null || log "ERROR" "Cowrie restart failed"
 
     # 2. Restart OpenCanary (multi-protocol honeypot)
     log "INFO" "Restarting OpenCanary honeypot..."
-    if docker compose -f "$COMPOSE_FILE" restart opencanary 2>/dev/null; then
-        log "INFO" "OpenCanary restart initiated successfully"
-    else
-        log "WARN" "OpenCanary restart failed via compose, trying docker direct..."
-        docker restart honeypot-opencanary 2>/dev/null || log "ERROR" "OpenCanary direct restart failed"
-    fi
+    docker restart honeypot-opencanary 2>/dev/null || log "ERROR" "OpenCanary restart failed"
 }
 
 # Verify services after restart

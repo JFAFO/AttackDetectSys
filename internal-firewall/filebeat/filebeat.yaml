@@ -4,13 +4,16 @@
 
 filebeat.inputs:
   # Suricata EVE日志采集（东西向流量告警）
-  - type: log
+  - type: filestream
+    id: int-fw-suricata
     enabled: true
     paths:
       - /var/log/suricata/eve.json
-    json.keys_under_root: true
-    json.add_error_key: true
-    json.message_key: event_type
+    parsers:
+      - ndjson:
+          target: ""
+          add_error_key: true
+          message_key: event_type
     tags: ["suricata", "internal-firewall", "east-west"]
     fields:
       log_type: suricata
@@ -20,10 +23,11 @@ filebeat.inputs:
     fields_under_root: true
 
   # Filebeat自身日志
-  - type: log
+  - type: filestream
+    id: int-fw-filebeat
     enabled: true
     paths:
-      - /var/log/filebeat/filebeat
+      - /var/log/filebeat/filebeat*
     tags: ["filebeat", "int-fw"]
     fields:
       log_type: filebeat
@@ -43,16 +47,14 @@ processors:
 # ============================================
 output.logstash:
   enabled: true
-  hosts: ["10.40.0.10:5044"]
+  hosts: ["10.40.0.11:5044"]
   timeout: 30
   loadbalance: true
   bulk_max_size: 2048
   worker: 2
   compression_level: 3
 
-# ============================================
 # 日志设置
-# ============================================
 logging:
   level: info
   to_files: true

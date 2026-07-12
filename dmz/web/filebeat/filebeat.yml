@@ -10,10 +10,11 @@ filebeat.modules:
         - /var/log/apache2/error.log*
 
 output.logstash:
-  hosts: ["10.40.0.10:5044"]
+  hosts: ["10.40.0.11:5044"]
 
 fields:
   host_role: web
   security_zone: dmz
   service: apache-dvwa
+  log_type: apache
 fields_under_root: true

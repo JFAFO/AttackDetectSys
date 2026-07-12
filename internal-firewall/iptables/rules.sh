@@ -47,8 +47,8 @@ iptables -A INPUT -i eth2 -p tcp --dport 22 -s 10.40.0.0/24 -j ACCEPT
 # Web → MySQL (3306)
 iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.20 -p tcp --dport 3306 -j ACCEPT
 
-# Web → OA (443)
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 443 -j ACCEPT
+# Web → OA (5000)
+iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 5000 -j ACCEPT
 
 # --- 明确拒绝 ---
 # 拒绝 Web → MySQL 非业务端口
@@ -79,10 +79,10 @@ iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.0/24 -d 10.30.0.0/24 -j DROP
 
 # --- 允许日志推送 ---
 # 允许所有DMZ主机 → SOC :5044 (Filebeat → Logstash)
-iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.10 -p tcp --dport 5044 -j ACCEPT
+iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.11 -p tcp --dport 5044 -j ACCEPT
 
 # 允许所有DMZ主机 → SOC :1514 (Wazuh Agent → Manager)
-iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.10 -p tcp --dport 1514 -j ACCEPT
+iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.13 -p tcp --dport 1514 -j ACCEPT
 
 # --- 拒绝 DMZ → SOC 其他端口 ---
 iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.0/24 -j LOG --log-prefix "FW-DROP-DMZ-SOC: "
@@ -94,10 +94,10 @@ iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.0/24 -j DROP
 
 # --- 允许日志推送 ---
 # Office → SOC :5044 (Filebeat → Logstash)
-iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.10 -p tcp --dport 5044 -j ACCEPT
+iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.11 -p tcp --dport 5044 -j ACCEPT
 
 # Office → SOC :1514 (Wazuh Agent → Manager)
-iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.10 -p tcp --dport 1514 -j ACCEPT
+iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.13 -p tcp --dport 1514 -j ACCEPT
 
 # --- 拒绝 Office → SOC 其他端口 ---
 iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.0/24 -j LOG --log-prefix "FW-DROP-OFFICE-SOC: "
