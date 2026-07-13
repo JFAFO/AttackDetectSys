@@ -5,11 +5,11 @@ services:
     privileged: true  # 需要iptables和网卡操作权限
     networks:
       dmz:
-        ipv4_address: 10.20.0.2
+        ipv4_address: 10.20.0.6
       office:
-        ipv4_address: 10.30.0.1
+        ipv4_address: 10.30.0.5
       soc:
-        ipv4_address: 10.40.0.1
+        ipv4_address: 10.40.0.5
     volumes:
       - ./suricata:/etc/suricata
       - ./iptables:/etc/iptables
@@ -36,10 +36,7 @@ volumes:
 networks:
   dmz:
     name: dmz
-    external: true
   office:
     name: office
-    external: true
   soc:
     name: soc
-    external: true

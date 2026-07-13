@@ -131,7 +131,7 @@ services:
   # 监控: 蜜罐进程存活性、文件完整性、日志采集
   # ============================================================
   honeypot-wazuh:
-    image: wazuh/wazuh-agent:4.7.5
+    image: wazuh/wazuh-agent:4.13.0
     container_name: honeypot-wazuh
     hostname: honeypot
     networks:
@@ -199,5 +199,4 @@ volumes:
 networks:
   dmz:
     name: dmz
-    external: true
 

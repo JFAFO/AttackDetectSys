@@ -84,6 +84,9 @@ iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.11 -p tcp --dport
 # 允许所有DMZ主机 → SOC :1514 (Wazuh Agent → Manager)
 iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.13 -p tcp --dport 1514 -j ACCEPT
 
+# 允许所有DMZ主机 → SOC :1515 (Wazuh Agent 注册 → Manager authd)
+iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.13 -p tcp --dport 1515 -j ACCEPT
+
 # --- 拒绝 DMZ → SOC 其他端口 ---
 iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.0/24 -j LOG --log-prefix "FW-DROP-DMZ-SOC: "
 iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.0/24 -j DROP
@@ -98,6 +101,9 @@ iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.11 -p tcp --dport
 
 # Office → SOC :1514 (Wazuh Agent → Manager)
 iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.13 -p tcp --dport 1514 -j ACCEPT
+
+# Office → SOC :1515 (Wazuh Agent 注册 → Manager authd)
+iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.13 -p tcp --dport 1515 -j ACCEPT
 
 # --- 拒绝 Office → SOC 其他端口 ---
 iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.0/24 -j LOG --log-prefix "FW-DROP-OFFICE-SOC: "

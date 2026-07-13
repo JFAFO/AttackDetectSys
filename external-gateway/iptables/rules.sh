@@ -32,38 +32,38 @@ iptables -A FORWARD -p icmp -j ACCEPT
 # ============================================
 # DNAT: 将外部请求转发到DMZ Web服务器
 # ============================================
-# Web HTTP (80)
-iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 80 -j DNAT --to-destination 10.20.0.10:80
-iptables -A FORWARD -i eth0 -o eth1 -p tcp --dport 80 -d 10.20.0.10 -j ACCEPT
+# Web HTTP (80) — 外网接口 eth1 → DMZ 接口 eth0
+iptables -t nat -A PREROUTING -i eth1 -p tcp --dport 80 -j DNAT --to-destination 10.20.0.10:80
+iptables -A FORWARD -i eth1 -o eth0 -p tcp --dport 80 -d 10.20.0.10 -j ACCEPT
 
 # ============================================
 # 允许外网访问网关自身的SSH（管理用，仅限特定IP）
 # ============================================
 # 请根据实际情况修改允许的IP段
-# iptables -A INPUT -i eth0 -p tcp --dport 22 -s 10.10.0.0/24 -j ACCEPT
-iptables -A INPUT -i eth1 -p tcp --dport 22 -s 10.20.0.0/24 -j ACCEPT
+# iptables -A INPUT -i eth1 -p tcp --dport 22 -s 10.10.0.0/24 -j ACCEPT
+iptables -A INPUT -i eth0 -p tcp --dport 22 -s 10.20.0.0/24 -j ACCEPT
 
 # ============================================
 # 拒绝规则（明确拒绝）
 # ============================================
 # 拒绝外网直接访问DMZ SSH
-iptables -A FORWARD -i eth0 -o eth1 -p tcp --dport 22 -d 10.20.0.10 -j DROP
+iptables -A FORWARD -i eth1 -o eth0 -p tcp --dport 22 -d 10.20.0.10 -j DROP
 
 # 拒绝外网访问蜜罐（任何端口）
-iptables -A FORWARD -i eth0 -o eth1 -p tcp -d 10.20.0.20 -j DROP
-iptables -A FORWARD -i eth0 -o eth1 -p udp -d 10.20.0.20 -j DROP
+iptables -A FORWARD -i eth1 -o eth0 -p tcp -d 10.20.0.20 -j DROP
+iptables -A FORWARD -i eth1 -o eth0 -p udp -d 10.20.0.20 -j DROP
 
 # 拒绝外网访问Office网段
-iptables -A FORWARD -i eth0 -o eth1 -d 10.30.0.0/24 -j DROP
+iptables -A FORWARD -i eth1 -o eth0 -d 10.30.0.0/24 -j DROP
 
 # 拒绝外网访问SOC网段
-iptables -A FORWARD -i eth0 -o eth1 -d 10.40.0.0/24 -j DROP
+iptables -A FORWARD -i eth1 -o eth0 -d 10.40.0.0/24 -j DROP
 
 # ============================================
 # SNAT: 为转发流量做源地址转换
 # ============================================
-iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
 iptables -t nat -A POSTROUTING -o eth1 -j MASQUERADE
+iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
 
 # ============================================
 # 日志记录（记录被拒绝的流量，便于分析）

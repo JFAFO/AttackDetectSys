@@ -76,8 +76,6 @@ sleep 10
 # 检查Suricata状态
 if pgrep -x "suricata" > /dev/null; then
     echo "Suricata started successfully on eth0, eth1, eth2"
-else
-    #echo "WARNING: Suricata failed to start!"
 fi
 
 echo "=========================================="

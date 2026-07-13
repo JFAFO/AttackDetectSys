@@ -68,7 +68,7 @@ services:
   # Web-Wazuh Agent - 主机行为监控
   # ============================================================
   web-wazuh:
-    image: wazuh/wazuh-agent:4.7.5
+    image: wazuh/wazuh-agent:4.13.0
     container_name: web-wazuh
     hostname: web-wazuh
     networks:
@@ -94,4 +94,3 @@ volumes:
 networks:
   dmz:
     name: dmz
-    external: true

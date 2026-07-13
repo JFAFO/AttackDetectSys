@@ -7,12 +7,16 @@ COPY dvwa /var/www/html/dvwa
 COPY apache/000-default.conf /etc/apache2/sites-available/000-default.conf
 COPY entrypoint.sh /entrypoint.sh
 
-RUN chmod +x /entrypoint.sh \
+RUN mkdir -p /var/log/apache2 \
+    && chmod +x /entrypoint.sh \
     && a2enmod rewrite \
     && chown -R www-data:www-data /var/www/html/dvwa \
     && chmod -R 755 /var/www/html/dvwa \
     && chmod -R 777 /var/www/html/dvwa/hackable/uploads \
-    && chmod -R 777 /var/www/html/dvwa/config
+    && chmod -R 777 /var/www/html/dvwa/config \
+    && chmod 777 /var/log/apache2 \
+    && for f in /var/log/apache2/access.log /var/log/apache2/error.log /var/log/apache2/other_vhosts_access.log; do \
+         [ -L "$f" ] && rm "$f"; touch "$f"; chmod 666 "$f"; done
 
 EXPOSE 80
 

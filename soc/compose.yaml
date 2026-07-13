@@ -78,6 +78,7 @@ services:
       - "${KIBANA_PORT:-5601}:5601"
     volumes:
       - ./kibana/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
+      - ./kibana/setup:/usr/share/kibana/config/setup:ro
     environment:
       - TZ=Asia/Shanghai
     depends_on:
@@ -92,12 +93,55 @@ services:
       start_period: 60s
 
   # ============================================================
+  # Kibana Setup - 一次性初始化（导入索引模式/可视化/仪表盘）
+  # 依赖 Kibana 健康通过后执行，完成后自动退出
+  # ============================================================
+  kibana-setup:
+    image: alpine:latest
+    container_name: soc-kibana-setup
+    networks:
+      soc:
+        ipv4_address: 10.40.0.14
+    volumes:
+      - ./kibana/setup:/setup:ro
+    depends_on:
+      kibana:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - KIBANA_URL=http://kibana:5601
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache curl > /dev/null 2>&1
+        echo "Waiting for Kibana to be fully ready..."
+        for i in $$(seq 1 30); do
+          STATUS=$$(curl -s -o /dev/null -w "%{http_code}" http://kibana:5601/api/status 2>/dev/null || echo "000")
+          if [ "$$STATUS" = "200" ]; then
+            echo "Kibana ready (attempt $$i)"
+            break
+          fi
+          sleep 3
+        done
+        echo "Importing index patterns, visualizations, and dashboards..."
+        IMPORT_RESULT=$$(curl -s -X POST "http://kibana:5601/api/saved_objects/_import?overwrite=true" \
+          -H "kbn-xsrf: true" \
+          --form "file=@/setup/saved-objects.ndjson")
+        if echo "$$IMPORT_RESULT" | grep -q '"success":true'; then
+          echo "SUCCESS: Kibana dashboards imported."
+        else
+          echo "WARNING: Import may have issues. Result:"
+          echo "$$IMPORT_RESULT" | head -10
+        fi
+
+  # ============================================================
   # Wazuh Manager - 主机入侵检测管理端
   # 接收各主机的 Wazuh Agent :1514
   # API :55000 (管理用)
   # ============================================================
   wazuh-manager:
-    image: wazuh/wazuh-manager:4.7.5
+    image: wazuh/wazuh-manager:4.13.0
     container_name: soc-wazuh-manager
     hostname: wazuh-manager
     networks:
@@ -113,7 +157,7 @@ services:
       - TZ=Asia/Shanghai
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "/var/ossec/bin/wazuh-control", "status"]
+      test: ["CMD-SHELL", "grep -q 'wazuh-remoted is running' <(/var/ossec/bin/wazuh-control status)"]
       interval: 30s
       timeout: 15s
       retries: 5
@@ -133,4 +177,3 @@ volumes:
 networks:
   soc:
     name: soc
-    external: true

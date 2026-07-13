@@ -10,7 +10,8 @@ services:
   # MySQL 业务数据库
   # ============================================================
   mysql:
-    image: mysql:8.0
+    build:
+      context: ./mysql
     container_name: mysql
     hostname: mysql
     environment:
@@ -21,7 +22,6 @@ services:
       - mysql_data:/var/lib/mysql
       - mysql_log:/var/log/mysql
       - ./mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
     networks:
       office:
         ipv4_address: 10.30.0.20
@@ -57,7 +57,7 @@ services:
   # MySQL-Wazuh Agent - 数据库主机行为监控
   # ============================================================
   mysql-wazuh:
-    image: wazuh/wazuh-agent:4.7.5
+    image: wazuh/wazuh-agent:4.13.0
     container_name: mysql-wazuh
     hostname: mysql-wazuh
     networks:
@@ -133,7 +133,7 @@ services:
   # OA-Wazuh Agent - OA 主机行为监控
   # ============================================================
   oa-wazuh:
-    image: wazuh/wazuh-agent:4.7.5
+    image: wazuh/wazuh-agent:4.13.0
     container_name: oa-wazuh
     hostname: oa-wazuh
     networks:
@@ -163,4 +163,3 @@ volumes:
 networks:
   office:
     name: office
-    external: true

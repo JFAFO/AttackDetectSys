@@ -5,9 +5,9 @@ services:
     privileged: true  # 需要iptables和网卡操作权限
     networks:
       internet:
-        ipv4_address: 10.10.0.1
+        ipv4_address: 10.10.0.10
       dmz:
-        ipv4_address: 10.20.0.1
+        ipv4_address: 10.20.0.5
     volumes:
       - ./suricata:/etc/suricata
       - ./zeek:/opt/zeek/share/zeek/site
@@ -38,7 +38,5 @@ volumes:
 networks:
   internet:
     name: internet
-    external: true
   dmz:
     name: dmz
-    external: true
