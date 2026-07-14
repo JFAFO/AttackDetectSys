@@ -49,6 +49,45 @@ def create_app():
             return f(*args, **kwargs)
         return wrapper
 
+    @app.get("/")
+    def index():
+        emp_count = query_one("SELECT COUNT(*) AS c FROM employees")["c"]
+        salary_count = query_one("SELECT COUNT(*) AS c FROM salaries")["c"]
+        finance_count = query_one("SELECT COUNT(*) AS c FROM finance_records")["c"]
+        return f"""<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>OA 办公系统</title>
+<style>
+body {{ font-family: 'Microsoft YaHei', sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; background: #f5f5f5; }}
+.card {{ background: white; border-radius: 8px; padding: 20px; margin: 15px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }}
+.stats {{ display: flex; gap: 15px; }}
+.stat {{ flex: 1; text-align: center; padding: 15px; background: #e3f2fd; border-radius: 6px; }}
+.stat .num {{ font-size: 24px; font-weight: bold; color: #1565c0; }}
+.endpoint {{ font-family: monospace; background: #263238; color: #aed581; padding: 6px 10px; border-radius: 4px; margin: 5px 0; display: inline-block; }}
+a {{ color: #1976d2; text-decoration: none; }}
+a:hover {{ text-decoration: underline; }}
+</style></head>
+<body>
+<h1>🏢 OA 企业办公系统</h1>
+<div class="stats">
+  <div class="stat"><div class="num">{emp_count}</div>员工</div>
+  <div class="stat"><div class="num">{salary_count}</div>薪资记录</div>
+  <div class="stat"><div class="num">{finance_count}</div>财务记录</div>
+</div>
+<div class="card">
+<h3>API 接口</h3>
+<p><span class="endpoint">GET /api/employees</span> <a href="/api/employees">→ 查看</a></p>
+<p><span class="endpoint">GET /api/employees/search?keyword=</span> 搜索员工</p>
+<p><span class="endpoint">GET /api/salaries</span> <a href="/api/salaries">→ 查看</a></p>
+<p><span class="endpoint">GET /api/finance-records</span> <a href="/api/finance-records">→ 查看</a></p>
+<p><span class="endpoint">POST /api/login</span> 登录认证</p>
+</div>
+<div class="card">
+<h3>⚠️ 安全提示</h3>
+<p>本系统仅为教学演示，不包含完整的安全防护。所有接口均无身份认证，可直接访问敏感数据。</p>
+</div>
+</body></html>"""
+
     @app.get("/health")
     def health():
         return jsonify({"status": "ok", "service": "oa"})

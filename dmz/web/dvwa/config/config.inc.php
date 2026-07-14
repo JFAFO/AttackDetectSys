@@ -1,4 +1,7 @@
-﻿<?php
+<?php
+
+$DBMS = 'MySQL';
+
 $_DVWA = array();
 $_DVWA[ 'db_server' ]   = getenv('DVWA_DB_HOST') ?: getenv('DB_SERVER') ?: '127.0.0.1';
 $_DVWA[ 'db_database' ] = getenv('DVWA_DB_NAME') ?: getenv('DB_DATABASE') ?: 'dvwa';
