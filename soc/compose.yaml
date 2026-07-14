@@ -65,6 +65,10 @@ services:
           echo "  Loaded template: $$NAME"
         done
         echo "ES index templates loaded."
+        # 创建 suricata-init 索引使 template 立即生效（否则未产生数据时 Kibana 面板报字段缺失）
+        curl -s -X PUT "http://elasticsearch:9200/suricata-init" \
+          -H 'Content-Type: application/json' > /dev/null 2>&1
+        echo "  Created suricata-init index for mapping visibility."
 
   # ============================================================
   # Logstash - 日志解析管道

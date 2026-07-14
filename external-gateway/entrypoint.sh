@@ -45,8 +45,7 @@ fi
 
 # 启动 Filebeat
 echo "Starting Filebeat..."
-chmod go-w /etc/filebeat/filebeat.yml
-filebeat -e -c /etc/filebeat/filebeat.yml &
+filebeat -e -c /etc/filebeat/filebeat.yml --strict.perms=false &
 
 # 等待一下让Filebeat启动
 sleep 2

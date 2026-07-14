@@ -54,6 +54,9 @@ iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -d 10.20.0.0/24 -o $DMZ_IFACE -j 
 # 允许 ext-gw(10.20.0.5) 直接访问 Office（用于攻击测试）
 iptables -I FORWARD 4 -s 10.20.0.5 -d 10.30.0.0/24 -j ACCEPT
 
+# 修复 Suricata 日志目录权限（volume 重建后属主为 suricata:suricata，root drop caps 后无法写入）
+chown root:root /var/log/suricata/ 2>/dev/null || chmod 777 /var/log/suricata/
+
 # 配置 Suricata - 监听所有三个网卡
 echo "Configuring Suricata..."
 if [ -f /etc/suricata/suricata.yaml ]; then
@@ -62,8 +65,7 @@ fi
 
 # 启动 Filebeat
 echo "Starting Filebeat..."
-chmod go-w /etc/filebeat/filebeat.yaml
-filebeat -e -c /etc/filebeat/filebeat.yaml &
+filebeat -e -c /etc/filebeat/filebeat.yaml --strict.perms=false &
 
 # 等待Filebeat启动
 sleep 2

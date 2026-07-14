@@ -12,7 +12,7 @@
 alert tcp 10.20.0.0/24 any -> 10.30.0.20 3306 (msg:"MySQL brute force - multiple connection attempts"; flow:to_server; threshold: type both, track by_src, count 3, seconds 30; sid:3030001; rev:1; priority:1; classtype:attempted-admin;)
 
 # MySQL 认证失败（检测服务端返回的 Access denied 消息）
-alert tcp 10.30.0.20 3306 -> 10.20.0.0/24 any (msg:"MySQL authentication failed - Access denied"; flow:to_client,established; content:"Access denied"; nocase; sid:3030002; rev:2; priority:2; classtype:attempted-recon;)
+alert tcp 10.30.0.20 3306 -> 10.20.0.0/24 any (msg:"MySQL authentication failed - Access denied"; flow:to_client; content:"Access denied"; nocase; sid:3030002; rev:2; priority:2; classtype:attempted-recon;)
 
 # ============================================
 # 2. HTTP SQL 注入检测（web → OA:5000）
@@ -73,3 +73,19 @@ alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"Large HTTP POST - potentia
 # 反向 Shell 连接（到外部 C2 端口）
 alert tcp 10.20.0.0/24 any -> any 4444 (msg:"Reverse shell connection to C2 port 4444"; flow:to_server; sid:3030015; rev:2; priority:1; classtype:attempted-admin;)
 alert tcp 10.20.0.0/24 any -> any 9999 (msg:"C2 communication on port 9999"; flow:to_server; sid:3030016; rev:2; priority:1; classtype:attempted-admin;)
+
+# ============================================
+# 7. 同步 ext-gw 的攻击检测规则
+# ============================================
+
+# XSS 检测
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"XSS Attack - script tag"; flow:to_server; content:"<script"; nocase; sid:3030017; rev:1; priority:1; classtype:web-application-attack;)
+
+# 命令注入
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"Command Injection Attempt"; flow:to_server; content:"cat /etc/passwd"; sid:3030018; rev:1; priority:1; classtype:web-application-attack;)
+
+# 敏感文件访问
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Sensitive file access - /etc/passwd"; flow:to_server; content:"etc/passwd"; nocase; sid:3030019; rev:1; priority:1; classtype:successful-admin;)
+
+# 大数据量外传（HTTP POST > 1KB）
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"Data exfiltration - large POST body"; flow:to_server; dsize:>1000; sid:3030020; rev:1; priority:2; classtype:policy-violation;)

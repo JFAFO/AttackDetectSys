@@ -11,25 +11,25 @@
 alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"DMZ to Office unauthorized access attempt"; flow:to_server; threshold: type both, track by_src, count 1, seconds 60; sid:3000001; rev:3; priority:2; classtype:attempted-recon;)
 
 # 检测Web → MySQL的非3306端口访问
-alert tcp 10.20.0.10 any -> 10.30.0.20 any (msg:"Web server accessing MySQL on non-standard port"; flow:to_server,established; sid:3000002; rev:1; priority:3; classtype:attempted-recon;)
+alert tcp 10.20.0.10 any -> 10.30.0.20 any (msg:"Web server accessing MySQL on non-standard port"; flow:to_server; sid:3000002; rev:1; priority:3; classtype:attempted-recon;)
 
 # 检测Web → OA非443端口访问
-alert tcp 10.20.0.10 any -> 10.30.0.10 any (msg:"Web server accessing OA on non-standard port"; flow:to_server,established; sid:3000003; rev:1; priority:3; classtype:attempted-recon;)
+alert tcp 10.20.0.10 any -> 10.30.0.10 any (msg:"Web server accessing OA on non-standard port"; flow:to_server; sid:3000003; rev:1; priority:3; classtype:attempted-recon;)
 
 # 检测SOC主动连接业务主机
-alert tcp 10.40.0.0/24 any -> 10.20.0.0/24 any (msg:"SOC attempting to connect to DMZ - Violation"; flow:to_server,established; sid:3000004; rev:1; priority:1; classtype:attempted-admin;)
+alert tcp 10.40.0.0/24 any -> 10.20.0.0/24 any (msg:"SOC attempting to connect to DMZ - Violation"; flow:to_server; sid:3000004; rev:1; priority:1; classtype:attempted-admin;)
 
-alert tcp 10.40.0.0/24 any -> 10.30.0.0/24 any (msg:"SOC attempting to connect to Office - Violation"; flow:to_server,established; sid:3000005; rev:1; priority:1; classtype:attempted-admin;)
+alert tcp 10.40.0.0/24 any -> 10.30.0.0/24 any (msg:"SOC attempting to connect to Office - Violation"; flow:to_server; sid:3000005; rev:1; priority:1; classtype:attempted-admin;)
 
 # ============================================
 # 2. 横向移动检测
 # ============================================
 
 # Web → Honeypot (横向移动尝试)
-alert tcp 10.20.0.10 any -> 10.20.0.20 any (msg:"Web server lateral movement to Honeypot detected"; flow:to_server,established; sid:3000006; rev:1; priority:2; classtype:attempted-recon;)
+alert tcp 10.20.0.10 any -> 10.20.0.20 any (msg:"Web server lateral movement to Honeypot detected"; flow:to_server; sid:3000006; rev:1; priority:2; classtype:attempted-recon;)
 
 # DMZ主机间互相扫描
-alert tcp 10.20.0.0/24 any -> 10.20.0.0/24 any (msg:"DMZ internal port scan detected"; flow:to_server,established; threshold: type both, track by_src, count 10, seconds 5; sid:3000007; rev:1; priority:3; classtype:attempted-recon;)
+alert tcp 10.20.0.0/24 any -> 10.20.0.0/24 any (msg:"DMZ internal port scan detected"; flow:to_server; threshold: type both, track by_src, count 10, seconds 5; sid:3000007; rev:1; priority:3; classtype:attempted-recon;)
 
 # ============================================
 # 3. 异常流量模式检测
@@ -40,4 +40,4 @@ alert tcp 10.20.0.0/24 any -> 10.20.0.0/24 any (msg:"DMZ internal port scan dete
 alert tcp 10.20.0.0/24 any -> any any (msg:"High rate of new connections from DMZ"; flow:to_server; threshold: type both, track by_src, count 100, seconds 10; sid:3000009; rev:1; priority:2; classtype:attempted-recon;)
 
 # 异常时间的数据库访问（凌晨）
-#alert mysql 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Suspicious MySQL access at unusual time"; flow:to_server,established; sid:3000010; rev:1; priority:2; classtype:policy-violation;)
+#alert mysql 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Suspicious MySQL access at unusual time"; flow:to_server; sid:3000010; rev:1; priority:2; classtype:policy-violation;)

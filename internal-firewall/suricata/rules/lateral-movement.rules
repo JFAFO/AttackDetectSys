@@ -8,40 +8,40 @@
 # ============================================
 
 # DMZ → Office SSH尝试
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 22 (msg:"Lateral Movement - SSH from DMZ to Office"; flow:to_server,established; content:"SSH"; sid:3010001; rev:1; priority:1; classtype:attempted-recon;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 22 (msg:"Lateral Movement - SSH from DMZ to Office"; flow:to_server; content:"SSH"; sid:3010001; rev:1; priority:1; classtype:attempted-recon;)
 
 # DMZ内SSH扫描
-alert tcp 10.20.0.0/24 any -> 10.20.0.0/24 22 (msg:"Lateral Movement - SSH scan within DMZ"; flow:to_server,established; threshold: type both, track by_src, count 5, seconds 10; sid:3010002; rev:1; priority:2; classtype:attempted-recon;)
+alert tcp 10.20.0.0/24 any -> 10.20.0.0/24 22 (msg:"Lateral Movement - SSH scan within DMZ"; flow:to_server; threshold: type both, track by_src, count 5, seconds 10; sid:3010002; rev:1; priority:2; classtype:attempted-recon;)
 
 # ============================================
 # 2. SMB/NetBIOS 横向移动
 # ============================================
 
 # DMZ → Office SMB访问
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 445 (msg:"Lateral Movement - SMB from DMZ to Office"; flow:to_server,established; sid:3010003; rev:1; priority:1; classtype:attempted-recon;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 445 (msg:"Lateral Movement - SMB from DMZ to Office"; flow:to_server; sid:3010003; rev:1; priority:1; classtype:attempted-recon;)
 
 # DMZ → Office NetBIOS
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 139 (msg:"Lateral Movement - NetBIOS from DMZ to Office"; flow:to_server,established; sid:3010004; rev:1; priority:1; classtype:attempted-recon;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 139 (msg:"Lateral Movement - NetBIOS from DMZ to Office"; flow:to_server; sid:3010004; rev:1; priority:1; classtype:attempted-recon;)
 
 # ============================================
 # 3. 已知攻击工具特征
 # ============================================
 
 # 检测Metasploit Meterpreter
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Metasploit Meterpreter payload detected"; flow:to_server,established; content:"meterpreter"; nocase; sid:3010005; rev:1; priority:1; classtype:successful-admin;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Metasploit Meterpreter payload detected"; flow:to_server; content:"meterpreter"; nocase; sid:3010005; rev:1; priority:1; classtype:successful-admin;)
 
 # 检测Mimikatz
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Mimikatz activity detected"; flow:to_server,established; content:"mimikatz"; nocase; sid:3010006; rev:1; priority:1; classtype:successful-admin;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Mimikatz activity detected"; flow:to_server; content:"mimikatz"; nocase; sid:3010006; rev:1; priority:1; classtype:successful-admin;)
 
 # 检测PowerShell Empire
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"PowerShell Empire activity detected"; flow:to_server,established; content:"powershell"; nocase; content:"-enc"; distance:0; sid:3010007; rev:1; priority:1; classtype:attempted-admin;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"PowerShell Empire activity detected"; flow:to_server; content:"powershell"; nocase; content:"-enc"; distance:0; sid:3010007; rev:1; priority:1; classtype:attempted-admin;)
 
 # ============================================
 # 4. 内网扫描检测
 # ============================================
 
 # 内网端口扫描
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Internal port scan from DMZ to Office"; flow:to_server,established; threshold: type both, track by_src, count 20, seconds 10; sid:3010008; rev:1; priority:2; classtype:attempted-recon;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Internal port scan from DMZ to Office"; flow:to_server; threshold: type both, track by_src, count 20, seconds 10; sid:3010008; rev:1; priority:2; classtype:attempted-recon;)
 
 # ICMP主机存活扫描
 alert icmp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"ICMP host scan from DMZ to Office"; threshold: type both, track by_src, count 10, seconds 5; sid:3010009; rev:1; priority:3; classtype:attempted-recon;)
@@ -51,4 +51,4 @@ alert icmp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"ICMP host scan from DMZ to
 # ============================================
 
 # 检测SSH暴力破解
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 22 (msg:"SSH brute force - lateral movement"; flow:to_server,established; threshold: type both, track by_src, count 20, seconds 60; sid:3010010; rev:1; priority:1; classtype:attempted-admin;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 22 (msg:"SSH brute force - lateral movement"; flow:to_server; threshold: type both, track by_src, count 20, seconds 60; sid:3010010; rev:1; priority:1; classtype:attempted-admin;)

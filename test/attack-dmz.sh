@@ -58,7 +58,7 @@ echo ""
 echo "========== [路径B1] DMZ → Web DVWA 攻击 =========="
 
 docker run --rm --network dmz alpine:latest sh -c '
-apk add --no-cache curl > /dev/null 2>&1
+apk add --no-cache curl brotli-libs > /dev/null 2>&1
 W="10.20.0.10"
 
 echo "--- 暴力破解 (多次) ---"

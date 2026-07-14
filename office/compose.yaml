@@ -91,8 +91,8 @@ services:
       OA_DB_USER: oa_user
       OA_DB_PASSWORD: oa_password
       TZ: Asia/Shanghai
-    expose:
-      - "5000"
+    ports:
+      - "5000:5000"
     volumes:
       - oa_logs:/var/log/oa
     depends_on:
