@@ -154,6 +154,7 @@ services:
       - wazuh_manager_data:/var/ossec/data
       - wazuh_manager_logs:/var/ossec/logs
       - ./wazuh/ossec.conf:/var/ossec/etc/ossec.conf:ro
+      - ./wazuh/client.keys:/var/ossec/etc/client.keys
     environment:
       - TZ=Asia/Shanghai
     restart: unless-stopped
