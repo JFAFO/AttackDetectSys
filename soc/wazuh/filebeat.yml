@@ -1,0 +1,29 @@
+filebeat.inputs:
+  - type: filestream
+    id: wazuh-alerts
+    enabled: true
+    paths:
+      - /var/log/wazuh/alerts/alerts.json
+    parsers:
+      - ndjson:
+          target: ""
+          add_error_key: true
+    tags: ["wazuh", "soc"]
+    fields:
+      service: wazuh
+      log_type: wazuh-alert
+      host_role: soc
+    fields_under_root: true
+
+output.logstash:
+  hosts: ["10.40.0.11:5044"]
+  ssl.enabled: false
+  timeout: 30
+
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat.log
+  keepfiles: 7
+  permissions: 0644

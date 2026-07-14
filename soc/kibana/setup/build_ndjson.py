@@ -36,6 +36,7 @@ INDEX_PATTERNS = []
 for title in [
     "suricata-*", "zeek-*", "apache-*", "cowrie-*",
     "opencanary-*", "oa-*", "mysql-*", "honeypot-outbound-*",
+    "wazuh-alerts-*",
 ]:
     obj_id = title.replace("-*", "").replace("honeypot-outbound", "honeypot-outbound")
     INDEX_PATTERNS.append(
@@ -402,6 +403,66 @@ NEW_CW_VIS = [
 ]
 
 # ============================================================
+# 新增: Wazuh 主机安全监控 Visualizations (4) + Search (1)
+# ============================================================
+NEW_WAZUH = [
+    make_vis(
+        "vis-wazuh-timeline",
+        "Wazuh 告警趋势",
+        "主机安全告警时间分布",
+        "wazuh-alerts",
+        vis_state("Wazuh 告警趋势", "histogram", [
+            {"id": "1", "enabled": True, "type": "count", "params": {}, "schema": "metric"},
+            {"id": "2", "enabled": True, "type": "date_histogram",
+             "params": {"field": "@timestamp", "interval": "auto"}, "schema": "segment"},
+        ], HIST),
+    ),
+    make_vis(
+        "vis-wazuh-level",
+        "告警严重等级分布",
+        "按 rule.level 统计主机告警严重程度（0-15）",
+        "wazuh-alerts",
+        vis_state("告警严重等级分布", "pie", [
+            {"id": "1", "enabled": True, "type": "count", "params": {}, "schema": "metric"},
+            {"id": "2", "enabled": True, "type": "terms",
+             "params": {"field": "rule.level", "orderBy": "1", "order": "desc", "size": 10},
+             "schema": "segment"},
+        ], PIE),
+    ),
+    make_vis(
+        "vis-wazuh-agents",
+        "受影响主机",
+        "按 agent.name 统计各主机的告警数量",
+        "wazuh-alerts",
+        vis_state("受影响主机", "pie", [
+            {"id": "1", "enabled": True, "type": "count", "params": {}, "schema": "metric"},
+            {"id": "2", "enabled": True, "type": "terms",
+             "params": {"field": "agent.name.keyword", "orderBy": "1", "order": "desc", "size": 10},
+             "schema": "segment"},
+        ], PIE),
+    ),
+    make_vis(
+        "vis-wazuh-rules",
+        "告警类型 TOP 10",
+        "按 rule.description 统计高频告警类型",
+        "wazuh-alerts",
+        vis_state("告警类型 TOP 10", "table", [
+            {"id": "1", "enabled": True, "type": "count", "params": {}, "schema": "metric"},
+            {"id": "2", "enabled": True, "type": "terms",
+             "params": {"field": "rule.description.keyword", "orderBy": "1", "order": "desc", "size": 10},
+             "schema": "bucket"},
+        ], TBL),
+    ),
+    make_search(
+        "search-wazuh-alerts",
+        "Wazuh 告警详细记录",
+        "wazuh-alerts",
+        ["@timestamp", "agent.name", "rule.description", "rule.level",
+         "rule.id", "location", "full_log"],
+    ),
+]
+
+# ============================================================
 # 更新后的 Dashboards
 # ============================================================
 
@@ -583,6 +644,40 @@ OA_REFS = [
 
 DASHBOARD_OA = make_dashboard("dashboard-oa", "OA 审计面板", OA_PANELS, OA_REFS)
 
+# --- 主机安全监控 (Wazuh) ---
+WAZUH_PANELS = [
+    {"version": "8.6.0", "type": "visualization",
+     "gridData": {"x": 0, "y": 0, "w": 24, "h": 14, "i": "d1"},
+     "panelIndex": "d1", "embeddableConfig": {"enhancements": {}},
+     "panelRefName": "panel_d1"},
+    {"version": "8.6.0", "type": "visualization",
+     "gridData": {"x": 24, "y": 0, "w": 12, "h": 14, "i": "d2"},
+     "panelIndex": "d2", "embeddableConfig": {"enhancements": {}},
+     "panelRefName": "panel_d2"},
+    {"version": "8.6.0", "type": "visualization",
+     "gridData": {"x": 36, "y": 0, "w": 12, "h": 14, "i": "d3"},
+     "panelIndex": "d3", "embeddableConfig": {"enhancements": {}},
+     "panelRefName": "panel_d3"},
+    {"version": "8.6.0", "type": "visualization",
+     "gridData": {"x": 0, "y": 14, "w": 24, "h": 15, "i": "d4"},
+     "panelIndex": "d4", "embeddableConfig": {"enhancements": {}},
+     "panelRefName": "panel_d4"},
+    {"version": "8.6.0", "type": "search",
+     "gridData": {"x": 24, "y": 14, "w": 24, "h": 30, "i": "d5"},
+     "panelIndex": "d5", "embeddableConfig": {"enhancements": {}},
+     "panelRefName": "panel_d5"},
+]
+
+WAZUH_REFS = [
+    {"id": "vis-wazuh-timeline", "name": "panel_d1", "type": "visualization"},
+    {"id": "vis-wazuh-level", "name": "panel_d2", "type": "visualization"},
+    {"id": "vis-wazuh-agents", "name": "panel_d3", "type": "visualization"},
+    {"id": "vis-wazuh-rules", "name": "panel_d4", "type": "visualization"},
+    {"id": "search-wazuh-alerts", "name": "panel_d5", "type": "search"},
+]
+
+DASHBOARD_WAZUH = make_dashboard("dashboard-wazuh", "主机安全监控", WAZUH_PANELS, WAZUH_REFS)
+
 
 # ============================================================
 # 组装并输出
@@ -596,7 +691,8 @@ ALL_ENTRIES = (
     + NEW_ALERT_SEARCH
     + NEW_OC_VIS
     + NEW_CW_VIS
-    + [DASHBOARD_SEC, DASHBOARD_HONEY, DASHBOARD_OA]
+    + NEW_WAZUH
+    + [DASHBOARD_SEC, DASHBOARD_HONEY, DASHBOARD_OA, DASHBOARD_WAZUH]
 )
 
 for entry in ALL_ENTRIES:

@@ -152,6 +152,7 @@ services:
       - "1515:1515"
     volumes:
       - wazuh_manager_data:/var/ossec/data
+      - wazuh_manager_logs:/var/ossec/logs
       - ./wazuh/ossec.conf:/var/ossec/etc/ossec.conf:ro
     environment:
       - TZ=Asia/Shanghai
@@ -168,11 +169,32 @@ services:
   # 此处复用 Elasticsearch，故不单独部署
   # ============================================================
 
+  # ============================================================
+  # Wazuh Filebeat - Wazuh 告警日志采集
+  # ============================================================
+  wazuh-filebeat:
+    image: docker.elastic.co/beats/filebeat:8.6.0
+    container_name: soc-wazuh-filebeat
+    hostname: wazuh-filebeat
+    networks:
+      soc:
+    volumes:
+      - wazuh_manager_logs:/var/log/wazuh:ro
+      - ./wazuh/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    depends_on:
+      wazuh-manager:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   es_data:
     name: soc-es-data
   wazuh_manager_data:
     name: soc-wazuh-manager-data
+  wazuh_manager_logs:
+    name: soc-wazuh-manager-logs
 
 networks:
   soc:
