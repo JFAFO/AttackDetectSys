@@ -1,39 +1,20 @@
 # ============================================
 # Local Custom Rules for External Gateway
+# TCP content 匹配，不依赖 HTTP 协议解析器
 # ============================================
 
-# 检测SQL注入尝试（针对Web服务器）
-alert http any any -> 10.20.0.10 any (msg:"SQL Injection Attempt Detected"; flow:to_server,established; content:"SELECT"; http_uri; nocase; pcre:"/(\%27)|(\')|(\-\-)|(\%23)|(#)/"; classtype:web-application-attack; sid:1000001; rev:1;)
+# SQL 注入（针对 Web 服务器 10.20.0.10）
+alert tcp any any -> 10.20.0.10 80 (msg:"SQL Injection Attempt Detected"; flow:to_server; content:"SELECT"; nocase; sid:1000001; rev:3; classtype:web-application-attack;)
+alert tcp any any -> 10.20.0.10 80 (msg:"SQL Injection - UNION SELECT"; flow:to_server; content:"UNION"; nocase; content:"SELECT"; nocase; distance:0; sid:1000002; rev:3; classtype:web-application-attack;)
 
-alert http any any -> 10.20.0.10 any (msg:"SQL Injection - UNION SELECT"; flow:to_server,established; content:"UNION"; http_uri; nocase; content:"SELECT"; http_uri; nocase; distance:0; classtype:web-application-attack; sid:1000002; rev:1;)
+# XSS 攻击
+alert tcp any any -> 10.20.0.10 80 (msg:"XSS Attack Detected"; flow:to_server; content:"<script"; nocase; sid:1000003; rev:3; classtype:web-application-attack;)
 
-# 检测XSS攻击
-alert http any any -> 10.20.0.10 any (msg:"XSS Attack Detected"; flow:to_server,established; content:"<script"; http_uri; nocase; pcre:"/<script|javascript|onerror|onload/i"; classtype:web-application-attack; sid:1000003; rev:1;)
+# 路径遍历
+alert tcp any any -> 10.20.0.10 80 (msg:"Directory Traversal Attempt"; flow:to_server; content:"../"; sid:1000004; rev:3; classtype:web-application-attack;)
 
-# 检测路径遍历
-alert http any any -> 10.20.0.10 any (msg:"Directory Traversal Attempt"; flow:to_server,established; content:"../"; http_uri; classtype:web-application-attack; sid:1000004; rev:1;)
+# 端口扫描（阈值规则）
+alert tcp any any -> 10.20.0.10 any (msg:"Port Scan Detected - TCP"; threshold: type both, track by_src, count 10, seconds 10; sid:1000007; rev:2; classtype:attempted-recon;)
 
-# 检测WebShell上传
-alert http any any -> 10.20.0.10 any (msg:"WebShell Upload Detected"; flow:to_server,established; file.data; content:"<?php"; nocase; content:"eval"; nocase; distance:0; classtype:web-application-attack; sid:1000005; rev:1;)
-
-alert http any any -> 10.20.0.10 any (msg:"PHP WebShell Upload"; flow:to_server,established; file.data; pcre:"/<\?php\s*(eval|system|exec|shell_exec|passthru|popen|proc_open)/i"; classtype:web-application-attack; sid:1000006; rev:1;)
-
-# 检测端口扫描（阈值规则）
-alert tcp any any -> 10.20.0.10 any (msg:"Port Scan Detected - TCP"; threshold: type both, track by_src, count 10, seconds 10; classtype:attempted-recon; sid:1000007; rev:1;)
-
-# 检测大量连接尝试
-alert tcp any any -> 10.20.0.10 any (msg:"Connection Flood Attempt"; threshold: type both, track by_src, count 100, seconds 60; classtype:attempted-dos; sid:1000008; rev:1;)
-
-# 检测暴力破解SSH
-alert tcp any any -> any 22 (msg:"SSH Brute Force Attempt"; flow:to_server,established; content:"SSH"; nocase; threshold: type both, track by_src, count 10, seconds 60; classtype:attempted-recon; sid:1000009; rev:1;)
-
-# 检测恶意User-Agent
-alert http any any -> any any (msg:"Malicious User-Agent Detected"; flow:to_server,established; http.user_agent; content:"sqlmap"; nocase; classtype:web-application-attack; sid:1000010; rev:1;)
-
-alert http any any -> any any (msg:"Malicious User-Agent - Nikto"; flow:to_server,established; http.user_agent; content:"Nikto"; nocase; classtype:web-application-attack; sid:1000011; rev:1;)
-
-# 检测敏感信息泄露
-alert http any any -> any any (msg:"Sensitive Data in Response"; flow:from_server,established; http.response_body; content:"password"; nocase; classtype:attempted-recon; sid:1000012; rev:1;)
-
-# 检测异常HTTP方法
-alert http any any -> any any (msg:"Suspicious HTTP Method"; flow:to_server,established; content:"TRACE"; http_method; classtype:web-application-attack; sid:1000013; rev:1;)
+# 大量连接尝试
+alert tcp any any -> 10.20.0.10 any (msg:"Connection Flood Attempt"; threshold: type both, track by_src, count 100, seconds 60; sid:1000008; rev:2; classtype:attempted-dos;)

@@ -14,8 +14,8 @@ services:
       - ./suricata:/etc/suricata
       - ./iptables:/etc/iptables
       - ./filebeat:/etc/filebeat
-      - suricata-logs:/var/log/suricata
-      - filebeat-logs:/var/log/filebeat
+      - intfw-suricata-logs:/var/log/suricata
+      - intfw-filebeat-logs:/var/log/filebeat
     environment:
       - SURICATA_IFACE_DMZ=eth0
       - SURICATA_IFACE_OFFICE=eth1
@@ -28,9 +28,9 @@ services:
     command: ["/entrypoint.sh"]
 
 volumes:
-  suricata-logs:
+  intfw-suricata-logs:
     name: intfw-suricata-logs
-  filebeat-logs:
+  intfw-filebeat-logs:
     name: intfw-filebeat-logs
 
 networks:

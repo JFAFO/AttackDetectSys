@@ -109,6 +109,8 @@ app-layer:
         enabled: yes
     http:
       enabled: yes
+      detection-ports:
+        dp: 80,443,8080,8443
       libhtp:
         default-config:
           personality: IDS
