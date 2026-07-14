@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
 
+# 添加跨网段路由：Office 网段流量经 int-fw(10.20.0.6) 转发
+ip route add 10.30.0.0/24 via 10.20.0.6 2>/dev/null || true
+
 # 从原始 apache2-foreground 中获取 Apache 环境变量
 : "${APACHE_CONFDIR:=/etc/apache2}"
 : "${APACHE_ENVVARS:=$APACHE_CONFDIR/envvars}"

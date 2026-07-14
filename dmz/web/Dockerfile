@@ -1,7 +1,8 @@
 FROM php:8.1-apache
 
 # DVWA only needs PHP mysqli. Avoid extra apt packages to keep this build small and stable.
-RUN docker-php-ext-install -j$(nproc) mysqli
+RUN docker-php-ext-install -j$(nproc) mysqli \
+    && apt-get update -qq && apt-get install -y -qq --no-install-recommends iproute2 && rm -rf /var/lib/apt/lists/*
 
 COPY dvwa /var/www/html/dvwa
 COPY apache/000-default.conf /etc/apache2/sites-available/000-default.conf

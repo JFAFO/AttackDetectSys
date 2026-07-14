@@ -20,6 +20,10 @@ echo "Enabling IP forwarding..."
 sysctl -w net.ipv4.ip_forward=1
 echo 1 > /proc/sys/net/ipv4/ip_forward
 
+# 添加跨网段路由：Office 网段流量经 int-fw(10.20.0.6) 转发
+echo "Adding route to Office subnet via int-fw..."
+ip route add 10.30.0.0/24 via 10.20.0.6 2>/dev/null || true
+
 # 应用防火墙规则
 echo "Applying iptables rules..."
 if [ -f /etc/iptables/rules.sh ]; then

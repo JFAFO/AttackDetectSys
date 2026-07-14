@@ -3,7 +3,14 @@
 # ============================================
 # Internal Firewall - iptables Rules
 # 职责：东西向流量访问控制，隔离安全域
+# 参数：$1=DMZ接口名 $2=Office接口名 $3=SOC接口名
 # ============================================
+
+DMZ=${1:-eth0}
+OFFICE=${2:-eth1}
+SOC=${3:-eth2}
+
+echo "Using interfaces: DMZ=$DMZ  Office=$OFFICE  SOC=$SOC"
 
 # 清理现有规则
 iptables -F
@@ -34,9 +41,9 @@ iptables -A FORWARD -p icmp -j ACCEPT
 # 允许管理访问防火墙自身
 # ============================================
 # 允许来自DMZ、Office、SOC的SSH访问（便于管理）
-iptables -A INPUT -i eth0 -p tcp --dport 22 -s 10.20.0.0/24 -j ACCEPT
-iptables -A INPUT -i eth1 -p tcp --dport 22 -s 10.30.0.0/24 -j ACCEPT
-iptables -A INPUT -i eth2 -p tcp --dport 22 -s 10.40.0.0/24 -j ACCEPT
+iptables -A INPUT -i $DMZ -p tcp --dport 22 -s 10.20.0.0/24 -j ACCEPT
+iptables -A INPUT -i $OFFICE -p tcp --dport 22 -s 10.30.0.0/24 -j ACCEPT
+iptables -A INPUT -i $SOC -p tcp --dport 22 -s 10.40.0.0/24 -j ACCEPT
 
 # ============================================
 # ============================================
@@ -45,33 +52,33 @@ iptables -A INPUT -i eth2 -p tcp --dport 22 -s 10.40.0.0/24 -j ACCEPT
 
 # --- 业务必需 ---
 # Web → MySQL (3306)
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.20 -p tcp --dport 3306 -j ACCEPT
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.20 -p tcp --dport 3306 -j ACCEPT
 
 # Web → OA (5000)
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 5000 -j ACCEPT
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 5000 -j ACCEPT
 
 # --- 明确拒绝 ---
 # 拒绝 Web → MySQL 非业务端口
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.20 -p tcp --dport 22 -j LOG --log-prefix "FW-DROP-WEB-MYSQL-SSH: "
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.20 -p tcp --dport 22 -j DROP
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.20 -p tcp --dport 22 -j LOG --log-prefix "FW-DROP-WEB-MYSQL-SSH: "
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.20 -p tcp --dport 22 -j DROP
 
 # 拒绝 Web → OA 非业务端口
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 22 -j LOG --log-prefix "FW-DROP-WEB-OA-SSH: "
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 22 -j DROP
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 22 -j LOG --log-prefix "FW-DROP-WEB-OA-SSH: "
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 22 -j DROP
 
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 445 -j LOG --log-prefix "FW-DROP-WEB-OA-SMB: "
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 445 -j DROP
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 445 -j LOG --log-prefix "FW-DROP-WEB-OA-SMB: "
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 445 -j DROP
 
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 139 -j LOG --log-prefix "FW-DROP-WEB-OA-NETBIOS: "
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 139 -j DROP
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 139 -j LOG --log-prefix "FW-DROP-WEB-OA-NETBIOS: "
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -p tcp --dport 139 -j DROP
 
 # 拒绝 Web → OA 所有其他端口（默认）
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -j LOG --log-prefix "FW-DROP-WEB-OA-OTHER: "
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.10 -d 10.30.0.10 -j DROP
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -j LOG --log-prefix "FW-DROP-WEB-OA-OTHER: "
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.10 -d 10.30.0.10 -j DROP
 
 # --- 批量拒绝 DMZ → Office（除已放行的） ---
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.0/24 -d 10.30.0.0/24 -j LOG --log-prefix "FW-DROP-DMZ-OFFICE: "
-iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.0/24 -d 10.30.0.0/24 -j DROP
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.0/24 -d 10.30.0.0/24 -j LOG --log-prefix "FW-DROP-DMZ-OFFICE: "
+iptables -A FORWARD -i $DMZ -o $OFFICE -s 10.20.0.0/24 -d 10.30.0.0/24 -j DROP
 
 # ============================================
 # 第二部分：DMZ → SOC（日志采集）
@@ -79,17 +86,17 @@ iptables -A FORWARD -i eth0 -o eth1 -s 10.20.0.0/24 -d 10.30.0.0/24 -j DROP
 
 # --- 允许日志推送 ---
 # 允许所有DMZ主机 → SOC :5044 (Filebeat → Logstash)
-iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.11 -p tcp --dport 5044 -j ACCEPT
+iptables -A FORWARD -i $DMZ -o $SOC -s 10.20.0.0/24 -d 10.40.0.11 -p tcp --dport 5044 -j ACCEPT
 
 # 允许所有DMZ主机 → SOC :1514 (Wazuh Agent → Manager)
-iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.13 -p tcp --dport 1514 -j ACCEPT
+iptables -A FORWARD -i $DMZ -o $SOC -s 10.20.0.0/24 -d 10.40.0.13 -p tcp --dport 1514 -j ACCEPT
 
 # 允许所有DMZ主机 → SOC :1515 (Wazuh Agent 注册 → Manager authd)
-iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.13 -p tcp --dport 1515 -j ACCEPT
+iptables -A FORWARD -i $DMZ -o $SOC -s 10.20.0.0/24 -d 10.40.0.13 -p tcp --dport 1515 -j ACCEPT
 
 # --- 拒绝 DMZ → SOC 其他端口 ---
-iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.0/24 -j LOG --log-prefix "FW-DROP-DMZ-SOC: "
-iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.0/24 -j DROP
+iptables -A FORWARD -i $DMZ -o $SOC -s 10.20.0.0/24 -d 10.40.0.0/24 -j LOG --log-prefix "FW-DROP-DMZ-SOC: "
+iptables -A FORWARD -i $DMZ -o $SOC -s 10.20.0.0/24 -d 10.40.0.0/24 -j DROP
 
 # ============================================
 # 第三部分：Office → SOC（日志采集）
@@ -97,41 +104,41 @@ iptables -A FORWARD -i eth0 -o eth2 -s 10.20.0.0/24 -d 10.40.0.0/24 -j DROP
 
 # --- 允许日志推送 ---
 # Office → SOC :5044 (Filebeat → Logstash)
-iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.11 -p tcp --dport 5044 -j ACCEPT
+iptables -A FORWARD -i $OFFICE -o $SOC -s 10.30.0.0/24 -d 10.40.0.11 -p tcp --dport 5044 -j ACCEPT
 
 # Office → SOC :1514 (Wazuh Agent → Manager)
-iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.13 -p tcp --dport 1514 -j ACCEPT
+iptables -A FORWARD -i $OFFICE -o $SOC -s 10.30.0.0/24 -d 10.40.0.13 -p tcp --dport 1514 -j ACCEPT
 
 # Office → SOC :1515 (Wazuh Agent 注册 → Manager authd)
-iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.13 -p tcp --dport 1515 -j ACCEPT
+iptables -A FORWARD -i $OFFICE -o $SOC -s 10.30.0.0/24 -d 10.40.0.13 -p tcp --dport 1515 -j ACCEPT
 
 # --- 拒绝 Office → SOC 其他端口 ---
-iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.0/24 -j LOG --log-prefix "FW-DROP-OFFICE-SOC: "
-iptables -A FORWARD -i eth1 -o eth2 -s 10.30.0.0/24 -d 10.40.0.0/24 -j DROP
+iptables -A FORWARD -i $OFFICE -o $SOC -s 10.30.0.0/24 -d 10.40.0.0/24 -j LOG --log-prefix "FW-DROP-OFFICE-SOC: "
+iptables -A FORWARD -i $OFFICE -o $SOC -s 10.30.0.0/24 -d 10.40.0.0/24 -j DROP
 
 # ============================================
 # 第四部分：SOC → DMZ/Office（禁止主动连接）
 # ============================================
 
 # SOC → DMZ - 全部拒绝
-iptables -A FORWARD -i eth2 -o eth0 -s 10.40.0.0/24 -d 10.20.0.0/24 -j LOG --log-prefix "FW-DROP-SOC-DMZ: "
-iptables -A FORWARD -i eth2 -o eth0 -s 10.40.0.0/24 -d 10.20.0.0/24 -j DROP
+iptables -A FORWARD -i $SOC -o $DMZ -s 10.40.0.0/24 -d 10.20.0.0/24 -j LOG --log-prefix "FW-DROP-SOC-DMZ: "
+iptables -A FORWARD -i $SOC -o $DMZ -s 10.40.0.0/24 -d 10.20.0.0/24 -j DROP
 
 # SOC → Office - 全部拒绝
-iptables -A FORWARD -i eth2 -o eth1 -s 10.40.0.0/24 -d 10.30.0.0/24 -j LOG --log-prefix "FW-DROP-SOC-OFFICE: "
-iptables -A FORWARD -i eth2 -o eth1 -s 10.40.0.0/24 -d 10.30.0.0/24 -j DROP
+iptables -A FORWARD -i $SOC -o $OFFICE -s 10.40.0.0/24 -d 10.30.0.0/24 -j LOG --log-prefix "FW-DROP-SOC-OFFICE: "
+iptables -A FORWARD -i $SOC -o $OFFICE -s 10.40.0.0/24 -d 10.30.0.0/24 -j DROP
 
 # ============================================
 # 第五部分：DMZ内部限制（防止横向移动）
 # ============================================
 
 # Web → Honeypot - 拒绝（防止Web被攻陷后横向移动）
-iptables -A FORWARD -i eth0 -o eth0 -s 10.20.0.10 -d 10.20.0.20 -j LOG --log-prefix "FW-DROP-WEB-HONEYPOT: "
-iptables -A FORWARD -i eth0 -o eth0 -s 10.20.0.10 -d 10.20.0.20 -j DROP
+iptables -A FORWARD -i $DMZ -o $DMZ -s 10.20.0.10 -d 10.20.0.20 -j LOG --log-prefix "FW-DROP-WEB-HONEYPOT: "
+iptables -A FORWARD -i $DMZ -o $DMZ -s 10.20.0.10 -d 10.20.0.20 -j DROP
 
 # Honeypot → Web - 拒绝
-iptables -A FORWARD -i eth0 -o eth0 -s 10.20.0.20 -d 10.20.0.10 -j LOG --log-prefix "FW-DROP-HONEYPOT-WEB: "
-iptables -A FORWARD -i eth0 -o eth0 -s 10.20.0.20 -d 10.20.0.10 -j DROP
+iptables -A FORWARD -i $DMZ -o $DMZ -s 10.20.0.20 -d 10.20.0.10 -j LOG --log-prefix "FW-DROP-HONEYPOT-WEB: "
+iptables -A FORWARD -i $DMZ -o $DMZ -s 10.20.0.20 -d 10.20.0.10 -j DROP
 
 # ============================================
 # 第六部分：特殊规则 - 攻击溯源标签

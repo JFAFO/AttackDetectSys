@@ -5,14 +5,26 @@ echo "=========================================="
 echo "Internal Firewall Initializing..."
 echo "=========================================="
 
-# 获取网卡IP
-DMZ_IP=$(ip addr show eth0 | grep -oP '(?<=inet\s)\d+(\.\d+){3}')
-OFFICE_IP=$(ip addr show eth1 | grep -oP '(?<=inet\s)\d+(\.\d+){3}')
-SOC_IP=$(ip addr show eth2 | grep -oP '(?<=inet\s)\d+(\.\d+){3}')
+# 按子网自动识别网卡（Docker 网络名 vs ethX 顺序不一致）
+DMZ_IFACE=""
+OFFICE_IFACE=""
+SOC_IFACE=""
+for iface in $(ip -o link show | awk -F': ' '{print $2}' | grep eth | sed 's/@.*//'); do
+    subnet=$(ip -o addr show $iface | awk '{print $4}' | head -1)
+    case "$subnet" in
+        10.20.*) DMZ_IFACE=$iface ;;
+        10.30.*) OFFICE_IFACE=$iface ;;
+        10.40.*) SOC_IFACE=$iface ;;
+    esac
+done
 
-echo "DMZ Interface (eth0): $DMZ_IP"
-echo "Office Interface (eth1): $OFFICE_IP"
-echo "SOC Interface (eth2): $SOC_IP"
+DMZ_IP=$(ip -o addr show $DMZ_IFACE | awk '{print $4}' | cut -d/ -f1)
+OFFICE_IP=$(ip -o addr show $OFFICE_IFACE | awk '{print $4}' | cut -d/ -f1)
+SOC_IP=$(ip -o addr show $SOC_IFACE | awk '{print $4}' | cut -d/ -f1)
+
+echo "DMZ Interface ($DMZ_IFACE): $DMZ_IP"
+echo "Office Interface ($OFFICE_IFACE): $OFFICE_IP"
+echo "SOC Interface ($SOC_IFACE): $SOC_IP"
 
 # 启用IP转发
 echo "Enabling IP forwarding..."
@@ -24,16 +36,23 @@ modprobe iptable_nat || true
 modprobe ip_conntrack || true
 modprobe nf_conntrack || true
 
-# 应用防火墙规则
+# 应用防火墙规则（传入检测到的网卡名）
 echo "Applying iptables rules..."
 if [ -f /etc/iptables/rules.sh ]; then
-    bash /etc/iptables/rules.sh
+    bash /etc/iptables/rules.sh "$DMZ_IFACE" "$OFFICE_IFACE" "$SOC_IFACE"
 else
     echo "WARNING: iptables rules file not found!"
 fi
 
 # 保存iptables规则
 iptables-save > /etc/iptables/rules.v4
+
+# === 跨网段 NAT：使 DMZ↔Office 流量经 int-fw 转发，无需对端路由 ===
+echo "Configuring cross-subnet MASQUERADE..."
+iptables -t nat -A POSTROUTING -s 10.20.0.0/24 -d 10.30.0.0/24 -o $OFFICE_IFACE -j MASQUERADE
+iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -d 10.20.0.0/24 -o $DMZ_IFACE -j MASQUERADE
+# 允许 ext-gw(10.20.0.5) 直接访问 Office（用于攻击测试）
+iptables -I FORWARD 4 -s 10.20.0.5 -d 10.30.0.0/24 -j ACCEPT
 
 # 配置 Suricata - 监听所有三个网卡
 echo "Configuring Suricata..."
