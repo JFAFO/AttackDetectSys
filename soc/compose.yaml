@@ -34,6 +34,39 @@ services:
       start_period: 60s
 
   # ============================================================
+  # ES Setup - 一次性初始化（加载 index template）
+  # 依赖 ES 健康后执行，完成后自动退出
+  # 必须在 Logstash 创建索引之前完成，否则 template 不生效
+  # ============================================================
+  es-setup:
+    image: alpine:latest
+    container_name: soc-es-setup
+    networks:
+      soc:
+        ipv4_address: 10.40.0.15
+    volumes:
+      - ./elasticsearch:/es-setup:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache curl > /dev/null 2>&1
+        echo "Loading ES index templates..."
+        for f in /es-setup/*-template.json; do
+          [ -f "$$f" ] || continue
+          NAME=$$(basename "$$f" -template.json)
+          curl -s -X PUT "http://elasticsearch:9200/_index_template/$$NAME" \
+            -H 'Content-Type: application/json' --data-binary @"$$f" > /dev/null
+          echo "  Loaded template: $$NAME"
+        done
+        echo "ES index templates loaded."
+
+  # ============================================================
   # Logstash - 日志解析管道
   # 接收 Filebeat :5044，解析后写入 Elasticsearch
   # ============================================================
@@ -55,6 +88,8 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+      es-setup:
+        condition: service_completed_successfully
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9600"]

@@ -1,0 +1,30 @@
+{
+  "index_patterns": ["suricata-*"],
+  "template": {
+    "mappings": {
+      "properties": {
+        "alert": {
+          "properties": {
+            "action": {
+              "type": "text",
+              "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+            },
+            "category": {
+              "type": "text",
+              "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+            },
+            "gid": { "type": "long" },
+            "rev": { "type": "long" },
+            "severity": { "type": "long" },
+            "signature": {
+              "type": "text",
+              "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+            },
+            "signature_id": { "type": "long" }
+          }
+        }
+      }
+    }
+  },
+  "priority": 100
+}
