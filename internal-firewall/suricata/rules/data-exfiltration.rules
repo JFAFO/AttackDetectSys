@@ -8,13 +8,13 @@
 # ============================================
 
 # 大量数据导出（SELECT *）
-alert mysql 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Data Exfil - Large SELECT operation"; flow:to_server,established; content:"SELECT"; nocase; content:"*"; distance:0; sid:3020001; rev:1; priority:1; classtype:successful-admin;)
+alert tcp 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Data Exfil - Large SELECT operation"; flow:to_server,established; content:"SELECT"; nocase; content:"*"; distance:0; sid:3020001; rev:2; priority:1; classtype:successful-admin;)
 
 # 使用mysqldump
 alert tcp 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Data Exfil - mysqldump detected"; flow:to_server,established; content:"mysqldump"; nocase; sid:3020002; rev:1; priority:1; classtype:successful-admin;)
 
 # 批量数据导出到CSV
-alert mysql 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Data Exfil - INTO OUTFILE detected"; flow:to_server,established; content:"INTO OUTFILE"; nocase; sid:3020003; rev:1; priority:1; classtype:successful-admin;)
+alert tcp 10.20.0.10 any -> 10.30.0.20 3306 (msg:"Data Exfil - INTO OUTFILE detected"; flow:to_server,established; content:"INTO OUTFILE"; nocase; sid:3020003; rev:2; priority:1; classtype:successful-admin;)
 
 # ============================================
 # 2. 异常外联行为
@@ -50,7 +50,7 @@ alert tls 10.20.0.0/24 any -> any any (msg:"Data Exfil - TLS to suspicious domai
 alert dns 10.20.0.0/24 any -> any 53 (msg:"Data Exfil - DNS tunnel long query"; flow:to_server,established; dns.query; pcre:"/[a-zA-Z0-9]{50,}\./"; sid:3020011; rev:1; priority:2; classtype:policy-violation;)
 
 # DNS TXT查询（可能的数据外传）
-alert dns 10.20.0.0/24 any -> any 53 (msg:"Data Exfil - DNS TXT query"; flow:to_server,established; dns.qtype:"TXT"; sid:3020012; rev:1; priority:2; classtype:policy-violation;)
+alert dns 10.20.0.0/24 any -> any 53 (msg:"Data Exfil - DNS TXT query"; flow:to_server,established; dns.query; pcre:"/^ TXT /"; sid:3020012; rev:2; priority:2; classtype:policy-violation;)
 
 # ============================================
 # 5. 压缩/归档文件外传

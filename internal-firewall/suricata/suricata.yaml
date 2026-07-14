@@ -12,7 +12,7 @@ vars:
     SOC_NET: "[10.40.0.0/24]"
 
   port-groups:
-    HTTP_PORTS: "80,443,8080,8443"
+    HTTP_PORTS: "80,443,8080,8443,5000"
     LOG_PORTS: "5044,1514"
     DB_PORTS: "3306,5432,6379"
 
@@ -74,7 +74,8 @@ reference-config-file: /dev/null
 rule-files:
   - /etc/suricata/rules/local.rules
   - /etc/suricata/rules/lateral-movement.rules
-  #- /etc/suricata/rules/data-exfiltration.rules
+  - /etc/suricata/rules/data-exfiltration.rules
+  - /etc/suricata/rules/internal-attack.rules
 
 default-rule-path: /etc/suricata/rules
 
@@ -104,6 +105,8 @@ app-layer:
         enabled: yes
     http:
       enabled: yes
+      detection-ports:
+        dp: 80,443,8080,8443,5000
       libhtp:
         default-config:
           personality: IDS

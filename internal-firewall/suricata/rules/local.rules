@@ -8,7 +8,7 @@
 # ============================================
 
 # 检测DMZ → Office的非授权访问
-alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"DMZ to Office unauthorized access attempt"; flow:to_server,established; sid:3000001; rev:1; priority:2; classtype:attempted-recon;)
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"DMZ to Office unauthorized access attempt"; flow:to_server; threshold: type both, track by_src, count 1, seconds 60; sid:3000001; rev:3; priority:2; classtype:attempted-recon;)
 
 # 检测Web → MySQL的非3306端口访问
 alert tcp 10.20.0.10 any -> 10.30.0.20 any (msg:"Web server accessing MySQL on non-standard port"; flow:to_server,established; sid:3000002; rev:1; priority:3; classtype:attempted-recon;)

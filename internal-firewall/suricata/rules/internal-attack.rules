@@ -1,0 +1,75 @@
+# ============================================
+# Internal Attack Detection Rules
+# 检测从 DMZ 发起的内网攻击（web 被攻陷后横向移动）
+# 补充 local.rules / data-exfiltration.rules 未覆盖的攻击类型
+# ============================================
+
+# ============================================
+# 1. MySQL 暴力破解检测
+# ============================================
+
+# 短时间多次连接 MySQL（暴力破解特征）
+alert tcp 10.20.0.0/24 any -> 10.30.0.20 3306 (msg:"MySQL brute force - multiple connection attempts"; flow:to_server; threshold: type both, track by_src, count 3, seconds 30; sid:3030001; rev:1; priority:1; classtype:attempted-admin;)
+
+# MySQL 认证失败（检测服务端返回的 Access denied 消息）
+alert tcp 10.30.0.20 3306 -> 10.20.0.0/24 any (msg:"MySQL authentication failed - Access denied"; flow:to_client,established; content:"Access denied"; nocase; sid:3030002; rev:2; priority:2; classtype:attempted-recon;)
+
+# ============================================
+# 2. HTTP SQL 注入检测（web → OA:5000）
+# ============================================
+
+# SQL 注入 - 通用检测（OR/AND + = 模式，TCP content 匹配）
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"SQL Injection - Generic pattern"; flow:to_server; pcre:"/(\bOR\b|\bAND\b)\s+\w+\s*[=<>]+\s*\w+/i"; sid:3030003; rev:3; priority:1; classtype:web-application-attack;)
+
+# SQL 注入 - UNION SELECT
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"SQL Injection - UNION SELECT"; flow:to_server; content:"UNION"; nocase; content:"SELECT"; nocase; distance:0; sid:3030004; rev:3; priority:1; classtype:web-application-attack;)
+
+# SQL 注入 - 注释符检测（-- 或 #）
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"SQL Injection - SQL comment marker"; flow:to_server; pcre:"/%27.*--/"; sid:3030005; rev:3; priority:2; classtype:web-application-attack;)
+
+# SQL 注入 - POST body 中的注入 payload
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"SQL Injection in POST body"; flow:to_server; pcre:"/(\bOR\b|\bAND\b)\s+\w+\s*[=<>]+\s*\w+/i"; sid:3030006; rev:3; priority:1; classtype:web-application-attack;)
+
+# ============================================
+# 3. DMZ → SOC 探测检测
+# ============================================
+
+# DMZ 访问 SOC Elasticsearch (9200)
+alert tcp 10.20.0.0/24 any -> 10.40.0.0/24 9200 (msg:"DMZ to SOC Elasticsearch access attempt"; sid:3030007; rev:2; priority:1; classtype:attempted-recon;)
+
+# DMZ 访问 SOC Kibana (5601)
+alert tcp 10.20.0.0/24 any -> 10.40.0.0/24 5601 (msg:"DMZ to SOC Kibana access attempt"; sid:3030008; rev:2; priority:1; classtype:attempted-recon;)
+
+# DMZ 访问 SOC Wazuh API (55000)
+alert tcp 10.20.0.0/24 any -> 10.40.0.0/24 55000 (msg:"DMZ to SOC Wazuh API access attempt"; sid:3030009; rev:2; priority:1; classtype:attempted-recon;)
+
+# DMZ → SOC 通用探测（非日志端口）
+alert tcp 10.20.0.0/24 any -> 10.40.0.0/24 any (msg:"DMZ to SOC unauthorized access attempt"; sid:3030010; rev:2; priority:2; classtype:attempted-recon;)
+
+# ============================================
+# 4. 端口扫描检测（web → Office/SOC）
+# ============================================
+
+# 短时间多端口扫描 Office
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 any (msg:"Port scan from DMZ to Office"; flow:to_server; threshold: type both, track by_src, count 5, seconds 10; sid:3030011; rev:1; priority:2; classtype:attempted-recon;)
+
+# 短时间多端口扫描 SOC
+alert tcp 10.20.0.0/24 any -> 10.40.0.0/24 any (msg:"Port scan from DMZ to SOC"; flow:to_server; threshold: type both, track by_src, count 5, seconds 10; sid:3030012; rev:1; priority:2; classtype:attempted-recon;)
+
+# ============================================
+# 5. HTTP 路径遍历检测
+# ============================================
+
+# 路径遍历（../）
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"Path traversal attempt"; flow:to_server; pcre:"/\.\.\//"; sid:3030013; rev:3; priority:2; classtype:web-application-attack;)
+
+# ============================================
+# 6. 数据外传检测（HTTP POST 大量数据）
+# ============================================
+
+# HTTP POST 大量数据外传（通过包大小检测）
+alert tcp 10.20.0.0/24 any -> 10.30.0.0/24 5000 (msg:"Large HTTP POST - potential data exfiltration"; flow:to_server; dsize:>500; sid:3030014; rev:4; priority:2; classtype:policy-violation;)
+
+# 反向 Shell 连接（到外部 C2 端口）
+alert tcp 10.20.0.0/24 any -> any 4444 (msg:"Reverse shell connection to C2 port 4444"; flow:to_server; sid:3030015; rev:2; priority:1; classtype:attempted-admin;)
+alert tcp 10.20.0.0/24 any -> any 9999 (msg:"C2 communication on port 9999"; flow:to_server; sid:3030016; rev:2; priority:1; classtype:attempted-admin;)
