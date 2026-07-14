@@ -3,17 +3,28 @@
 import sys, os, logging.handlers
 os.chdir("/")
 
+# 确保日志目录存在
+LOG_FILE = "/var/log/opencanary/opencanary.log"
+os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+
 # 1) Import logger (triggers LoggerBase definition)
 import opencanary.logger as logger_mod
 
-# 2) Define fallback StdoutLogger matching LoggerBase interface
+# 2) Define fallback StdoutLogger that ALSO writes to file
 class StdoutLogger(logger_mod.LoggerBase):
     def __init__(self):
         super().__init__()
     def log(self, logdata, retry=True):
         import simplejson as json
-        sys.stdout.write(json.dumps({"logdata": logdata}) + "\n")
+        line = json.dumps(logdata) + "\n"
+        sys.stdout.write(line)
         sys.stdout.flush()
+        try:
+            with open(LOG_FILE, "a") as f:
+                f.write(line)
+                f.flush()
+        except:
+            pass
     def info(self, logdata):
         import simplejson as json
         sys.stdout.write(json.dumps({"level": "INFO", "data": logdata}) + "\n")

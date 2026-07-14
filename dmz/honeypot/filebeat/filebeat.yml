@@ -26,7 +26,6 @@ filebeat.inputs:
     - ndjson:
         target: ""
         add_error_key: true
-        message_key: logtype
   tags: ["opencanary", "dmz-honeypot"]
   fields:
     service: opencanary
